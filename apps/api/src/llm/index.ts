@@ -2,11 +2,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import { ClaudeAdapter } from "./adapters/claude.ts";
+import { FakeAdapter, type FakeResponder } from "./adapters/fake.ts";
 import { GeminiAdapter } from "./adapters/gemini.ts";
 import { OpenAIAdapter } from "./adapters/openai.ts";
 import { Llm, type UsageSink } from "./llm.ts";
 import { LLM_PROVIDERS, type LlmAdapter, type LlmProvider } from "./types.ts";
 
+export type { FakeResponder } from "./adapters/fake.ts";
 export { Llm, type LlmCallRecord, type UsageSink, verifyLlm } from "./llm.ts";
 export * from "./types.ts";
 
@@ -23,8 +25,8 @@ function isProvider(value: string): value is LlmProvider {
 }
 
 // LLM_PROVIDER picks the adapter; LLM_MODEL overrides that adapter's default model.
-// onUsage receives one record per billed call.
-export function createLlm(env: Env = process.env, onUsage?: UsageSink): Llm {
+// onUsage receives one record per billed call. LLM_PROVIDER=fake needs a responder.
+export function createLlm(env: Env = process.env, onUsage?: UsageSink, fake?: FakeResponder): Llm {
   const provider = env.LLM_PROVIDER?.trim() || "claude";
   if (!isProvider(provider)) {
     throw new Error(`LLM_PROVIDER must be one of ${LLM_PROVIDERS.join(", ")}; got "${provider}"`);
@@ -47,6 +49,10 @@ export function createLlm(env: Env = process.env, onUsage?: UsageSink): Llm {
         new GoogleGenAI({ apiKey: requireKey(env, "GEMINI_API_KEY") }),
         model,
       );
+      break;
+    case "fake":
+      if (!fake) throw new Error("LLM_PROVIDER=fake needs a responder");
+      adapter = new FakeAdapter(fake);
       break;
   }
   return new Llm(adapter, onUsage);

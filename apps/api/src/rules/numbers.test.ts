@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildContract, DEFAULT_AMOUNT_TABLE } from "./fixtures.ts";
+import { buildContract, DEFAULT_AMOUNT_TABLE } from "../fixtures/sample-contract.ts";
 import { crossCheckNumbers, extractNumbers, parseKoreanDate, parseKoreanMoney } from "./numbers.ts";
 import { OcrDocument } from "./ocr.ts";
 

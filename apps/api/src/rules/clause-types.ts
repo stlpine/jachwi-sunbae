@@ -1,4 +1,5 @@
 import type { ClauseType, Signal, Stage } from "@jachwi/shared";
+import { BASIS_IDS } from "@jachwi/shared/reference";
 import { normalize } from "./text.ts";
 
 // Keyword dictionaries for the second, LLM-independent classification (SPEC 8.3 유형
@@ -82,6 +83,11 @@ const covers = (entry: string, id: string) => id === entry || id.startsWith(`${e
 
 export function basisAllowed(type: ClauseType, id: string): boolean {
   return [...GENERAL_BASIS, ...ALLOWED_BASIS[type]].some((entry) => covers(entry, id));
+}
+
+// Every real ID a type may cite, for the prompt's basis catalog.
+export function basisCandidates(type: ClauseType): string[] {
+  return [...BASIS_IDS].filter((id) => basisAllowed(type, id));
 }
 
 // What items a clause type produces (SPEC 7.2 table). The LLM only fills in details

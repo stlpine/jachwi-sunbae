@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildContract } from "./fixtures.ts";
+import { buildContract } from "../fixtures/sample-contract.ts";
 import { compareToStandard } from "./standard-diff.ts";
 
 const statusOf = (diff: ReturnType<typeof compareToStandard>, id: string) =>

@@ -1,6 +1,6 @@
-import type { Signal, Stage } from "@jachwi/shared";
 import type { BlankValues } from "./blanks.ts";
 import { parseKoreanMoney } from "./numbers.ts";
+import type { RuleItem } from "./rule-items.ts";
 
 // 관리비 rules (SPEC 7.2 관리비는 따로 본다). Rent increases are capped, so some
 // landlords raise the fixed 관리비 instead; these keep it visible.
@@ -64,16 +64,6 @@ export function monthlyCost(values: BlankValues): MonthlyCost | null {
     sentences: [`한 달에 내는 관리비는 ${formatWon(fee ?? 0)}이에요.`],
   };
 }
-
-export type RuleItem = {
-  id: string;
-  stage: Stage;
-  signal: Signal;
-  task: string;
-  why: string;
-  basis: string[];
-  blankIds: string[]; // the contract fields the item is about, for highlighting
-};
 
 // A fixed 관리비 of 10만 원 or more with no per-item breakdown.
 export function maintenanceFeeItems(values: BlankValues): RuleItem[] {

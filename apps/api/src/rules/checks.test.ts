@@ -1,6 +1,7 @@
 import type { ChecklistItem } from "@jachwi/shared";
 import { BASIS_IDS } from "@jachwi/shared/reference";
 import { describe, expect, it } from "vitest";
+import { buildContract } from "../fixtures/sample-contract.ts";
 import { findEmptyBlanks } from "./blanks.ts";
 import {
   basisAllowed,
@@ -9,7 +10,6 @@ import {
   missingQuestions,
   typesAgree,
 } from "./clause-types.ts";
-import { buildContract } from "./fixtures.ts";
 import { OcrDocument } from "./ocr.ts";
 import { validateItem } from "./validate-item.ts";
 

@@ -3,3 +3,5 @@
 **/.env
 apps/fake-door
 apps/web
+# Tests sit next to their source; the image only needs what runs.
+**/*.test.ts

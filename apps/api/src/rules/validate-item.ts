@@ -16,6 +16,7 @@ export type ValidatedItem = {
   issues: ItemIssue[];
   drop: boolean;
   needsReview: boolean;
+  page: number | null; // page of the quoted sentence
 };
 
 // Any of these means the item's claim is not backed up, so it becomes 🟡 "확인해봐요"
@@ -56,5 +57,6 @@ export function validateItem(
     issues,
     drop: quote.status === "missing",
     needsReview: quote.status === "close",
+    page: quote.status === "missing" ? null : (doc.lines[quote.lines[0] ?? -1]?.page ?? null),
   };
 }

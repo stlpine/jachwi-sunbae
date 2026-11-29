@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildContract } from "./fixtures.ts";
+import { buildContract } from "../fixtures/sample-contract.ts";
 import { findUncoveredLines, locateQuote, OcrDocument } from "./ocr.ts";
 import { findApproximate, normalize, similarity } from "./text.ts";
 

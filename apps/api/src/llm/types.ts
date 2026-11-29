@@ -1,4 +1,5 @@
-export const LLM_PROVIDERS = ["claude", "openai", "gemini"] as const;
+// "fake" answers from a function; see adapters/fake.ts.
+export const LLM_PROVIDERS = ["claude", "openai", "gemini", "fake"] as const;
 export type LlmProvider = (typeof LLM_PROVIDERS)[number];
 
 export type ImageMediaType = "image/jpeg" | "image/png" | "image/webp";

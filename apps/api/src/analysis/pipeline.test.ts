@@ -1,0 +1,143 @@
+import { Analysis } from "@jachwi/shared";
+import { describe, expect, it } from "vitest";
+import { FakeAdapter } from "../llm/adapters/fake.ts";
+import { type JsonCompletionRequest, Llm } from "../llm/index.ts";
+import { FakeOcr, NoopRedactor } from "../ocr/engine.ts";
+import { demoResponder } from "./fake-responder.ts";
+import { AnalysisPipeline } from "./pipeline.ts";
+import { SCHEMA_NAMES } from "./schemas.ts";
+
+const PAGES = [{ mediaType: "image/jpeg" as const, base64: "AAAA" }];
+
+function pipelineWith(override?: (req: JsonCompletionRequest) => unknown) {
+  const requests: JsonCompletionRequest[] = [];
+  const llm = new Llm(
+    new FakeAdapter((req) => {
+      requests.push(req);
+      return override?.(req) ?? demoResponder(req);
+    }),
+  );
+  return {
+    pipeline: new AnalysisPipeline({ ocr: new FakeOcr(), redactor: new NoopRedactor(), llm }),
+    requests,
+  };
+}
+
+// The demo responder's answer for one step, edited.
+const editDetails =
+  (
+    edit: (
+      items: { clauseId: string; templateId: string; why: string; sourceClause: string }[],
+    ) => unknown[],
+  ) =>
+  (req: JsonCompletionRequest) => {
+    if (req.schemaName !== SCHEMA_NAMES.details) return undefined;
+    const answer = demoResponder(req) as { items: Parameters<typeof edit>[0] };
+    return { items: edit(answer.items) };
+  };
+
+describe("AnalysisPipeline", () => {
+  it("turns the demo contract into a checklist", async () => {
+    const result = Analysis.parse(await pipelineWith().pipeline.run(PAGES));
+    expect(result).toMatchObject({
+      standardBased: true,
+      differences: { changed: 1, added: 2, missing: [] },
+      monthlyCost: { total: 620_000 },
+    });
+    expect(result.values.every((v) => v.status === "match")).toBe(true);
+
+    const byId = Object.fromEntries(result.items.map((i) => [i.id, i]));
+    expect(byId["std-4:repairs-landlord"]).toMatchObject({
+      origin: "clause",
+      signal: "red",
+      basis: ["civil-623", "std-4-3"],
+      page: 3,
+    });
+    expect(byId["std-4:repairs-landlord"]?.bbox).not.toBeNull();
+    expect(byId["extra-1:cleaning-fee-negotiate"]).toBeDefined();
+    expect(byId["maintenance-fee-breakdown"]?.origin).toBe("maintenance_fee");
+    expect(byId["blank-unpaid-taxes"]?.origin).toBe("blank");
+    expect(byId["missing-early-termination-terms"]?.origin).toBe("missing");
+    // Unchanged standard clauses produce nothing; 반려동물 has no template rows yet.
+    expect(result.items.some((i) => i.id.startsWith("std-9:"))).toBe(false);
+    expect(result.items.some((i) => i.id.startsWith("extra-2:"))).toBe(false);
+  });
+
+  it("orders items by stage, then by signal", async () => {
+    const { items } = await pipelineWith().pipeline.run(PAGES);
+    const stage = { before_signing: 0, balance_day: 1, move_in_day: 2 };
+    const signal = { red: 0, yellow: 1, green: 2 };
+    const keys = items.map((i) => stage[i.stage] * 10 + signal[i.signal]);
+    expect(keys).toEqual([...keys].sort((a, b) => a - b));
+    expect(items[0]?.signal).toBe("red");
+  });
+
+  it("sends only the clauses that differ from the standard for item details", async () => {
+    const { pipeline, requests } = pipelineWith();
+    await pipeline.run(PAGES);
+    const detailsRequest = requests.find((r) => r.schemaName === SCHEMA_NAMES.details);
+    const text = detailsRequest?.parts.find((p) => p.type === "text");
+    const sent = JSON.parse(text?.type === "text" ? text.text : "[]") as { clauseId: string }[];
+    expect(sent.map((s) => s.clauseId)).toEqual(["std-4", "extra-1"]);
+  });
+
+  it("drops items quoting text the contract doesn't have, and rows the LLM made up", async () => {
+    const { pipeline } = pipelineWith(
+      editDetails((items) => [
+        ...items.map((i) =>
+          i.templateId === "cleaning-fee-negotiate"
+            ? { ...i, sourceClause: "청소비는 100만원으로 한다." }
+            : i,
+        ),
+        { ...items[0], templateId: "invented-template" },
+      ]),
+    );
+    const ids = (await pipeline.run(PAGES)).items.map((i) => i.id);
+    expect(ids).not.toContain("extra-1:cleaning-fee-negotiate");
+    expect(ids.some((id) => id.includes("invented"))).toBe(false);
+    expect(ids).toContain("extra-1:cleaning-fee-photo");
+  });
+
+  it("rewrites a reason that fails the tone check", async () => {
+    const { pipeline, requests } = pipelineWith(
+      editDetails((items) =>
+        items.map((i) =>
+          i.templateId === "repairs-landlord" ? { ...i, why: "이 조항은 불법입니다." } : i,
+        ),
+      ),
+    );
+    const item = (await pipeline.run(PAGES)).items.find((i) => i.id === "std-4:repairs-landlord");
+    expect(requests.map((r) => r.schemaName)).toContain(SCHEMA_NAMES.rewrite);
+    expect(item).toMatchObject({
+      why: "서명 전에 이 문장을 한 번 더 확인해 보세요.",
+      needsReview: false,
+    });
+  });
+
+  it("flags an item whose rewrite still fails", async () => {
+    const { pipeline } = pipelineWith((req) => {
+      if (req.schemaName === SCHEMA_NAMES.rewrite) {
+        return { items: [{ key: "std-4:repairs-landlord", why: "여전히 무효입니다." }] };
+      }
+      return editDetails((items) =>
+        items.map((i) =>
+          i.templateId === "repairs-landlord" ? { ...i, why: "이 조항은 불법입니다." } : i,
+        ),
+      )(req);
+    });
+    const item = (await pipeline.run(PAGES)).items.find((i) => i.id === "std-4:repairs-landlord");
+    expect(item).toMatchObject({ why: "이 조항은 불법입니다.", needsReview: true });
+  });
+
+  it("refuses to send unmasked pages to a real LLM", () => {
+    const real = new Llm({
+      provider: "claude",
+      model: "claude-opus-5-5",
+      completeJson: () => Promise.reject(new Error("unreachable")),
+      probe: () => Promise.reject(new Error("unreachable")),
+    });
+    expect(
+      () => new AnalysisPipeline({ ocr: new FakeOcr(), redactor: new NoopRedactor(), llm: real }),
+    ).toThrow(/redactor/);
+  });
+});

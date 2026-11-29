@@ -36,7 +36,7 @@ function fakeAdapter(...outputs: string[]): LlmAdapter & { calls: unknown[] } {
   const calls: unknown[] = [];
   return {
     provider: "claude",
-    model: "fake",
+    model: "test-model",
     calls,
     async completeJson(req) {
       calls.push(req);
@@ -270,7 +270,7 @@ describe("verifyLlm", () => {
   it("logs ready when the probe succeeds", async () => {
     const logger = log();
     await verifyLlm(new Llm(fakeAdapter()), logger);
-    expect(logger.info).toHaveBeenCalledWith("LLM ready: claude / fake");
+    expect(logger.info).toHaveBeenCalledWith("LLM ready: claude / test-model");
   });
 
   it("throws on fatal errors", async () => {

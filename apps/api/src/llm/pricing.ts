@@ -11,6 +11,7 @@ const PRICES: Record<string, Price> = {
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
   "gpt-5": { input: 1.25, output: 10, cacheRead: 0.125, cacheWrite: 1.25 },
   "gemini-2.5-pro": { input: 1.25, output: 10, cacheRead: 0.31, cacheWrite: 1.25 },
+  fake: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 };
 
 // Returns null for models missing from the table; token counts are still logged.

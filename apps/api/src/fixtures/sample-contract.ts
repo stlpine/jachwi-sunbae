@@ -1,6 +1,6 @@
 import type { ParsedClause } from "@jachwi/shared";
 import { STANDARD_CONTRACT } from "@jachwi/shared/reference";
-import type { OcrLine } from "./ocr.ts";
+import type { OcrLine } from "../rules/ocr.ts";
 
 // A filled-in 표준계약서 for tests: OCR-like lines (wrapped, with fake boxes) plus the
 // clauses a well-behaved LLM would return. Options change one thing at a time.
@@ -100,3 +100,38 @@ export function buildContract(options: ContractOptions = {}) {
   }));
   return { lines, clauses };
 }
+
+// The contract the fake OCR and fake LLM describe: a rewritten repair clause, a 12만 원
+// fixed 관리비 with no breakdown, and two added special terms, so most rules fire.
+export const DEMO_CONTRACT: ContractOptions = {
+  replace: { "std-4-3": "보일러 등 시설물의 고장 및 수리 비용은 임차인이 부담한다." },
+  extraSpecialTerms: ["퇴실 시 청소비 30만원은 임차인이 부담한다.", "반려동물은 키울 수 없다."],
+  amountTable: [
+    ...DEFAULT_AMOUNT_TABLE.slice(0, 5),
+    "관리비 (정액인 경우) 총액 금 십이만원정(₩120,000)",
+  ],
+};
+
+// The values a careful reader would take from DEMO_CONTRACT, keyed by blank id.
+export const DEMO_VALUES: Record<string, string | null> = {
+  "lease-type": "보증금 있는 월세",
+  "contract-kind": "신규 계약",
+  address: "서울특별시 관악구 신림로 123",
+  "leased-part": "301호",
+  "unpaid-taxes": null,
+  "senior-fixed-dates": null,
+  deposit: "10000000",
+  "down-payment": "1000000",
+  balance: "9000000",
+  "balance-date": "2026-02-27",
+  "monthly-rent": "500000",
+  "rent-day": "25",
+  "maintenance-fee-total": "120000",
+  "handover-date": "2026-02-27",
+  "lease-end-date": "2028-02-26",
+  "pre-move-in-repairs": "없음",
+  "move-in-report-date": "2026-02-27",
+  "tax-threshold": "1000000",
+  "demolition-plan": "없음",
+  "contract-date": "2026-02-20",
+};
