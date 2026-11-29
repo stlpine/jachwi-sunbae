@@ -7,7 +7,13 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!apps/fake-door", "!**/dev-dist", "!**/*.md"]
+    "includes": [
+      "**",
+      "!apps/fake-door",
+      "!**/dev-dist",
+      "!**/*.md",
+      "!packages/shared/src/reference/statutes"
+    ]
   },
   "formatter": {
     "enabled": true,
