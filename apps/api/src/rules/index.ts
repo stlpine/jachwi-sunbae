@@ -3,4 +3,5 @@ export * from "./clause-types.ts";
 export * from "./numbers.ts";
 export * from "./ocr.ts";
 export * from "./standard-diff.ts";
+export * from "./tone.ts";
 export * from "./validate-item.ts";

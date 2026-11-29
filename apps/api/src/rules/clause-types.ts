@@ -157,7 +157,7 @@ export const ITEM_TEMPLATES: readonly ItemTemplate[] = [
     id: "restoration-wear",
     type: "restoration",
     stage: "before_signing",
-    task: "평범하게 살며 생긴 낡음은 원상복구에서 빠진다는 걸 확인해 보세요.",
+    task: "평범하게 살며 생긴 낡음은 나갈 때 원래대로 안 돌려놔도 되는지 확인해 보세요.",
     signal: "yellow",
     basis: ["std-9"],
   },
