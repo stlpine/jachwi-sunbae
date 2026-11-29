@@ -1,0 +1,5 @@
+**/node_modules
+**/dist
+**/.env
+apps/fake-door
+apps/web

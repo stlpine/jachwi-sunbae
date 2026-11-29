@@ -1,0 +1,12 @@
+# Set the Netlify site's base directory to apps/web.
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24.22.3"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
