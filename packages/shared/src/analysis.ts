@@ -45,3 +45,14 @@ export const Analysis = z.object({
   uncoveredLines: z.number().int().nonnegative(),
 });
 export type Analysis = z.infer<typeof Analysis>;
+
+// Error codes POST /analyses returns as { error }. The web app owns the copy.
+export const AnalysisErrorCode = z.enum([
+  "no_pages",
+  "unsupported_type",
+  "too_large",
+  "llm_unavailable", // our side: key, credit, or model problem
+  "llm_busy", // rate limited; try again shortly
+  "analysis_failed",
+]);
+export type AnalysisErrorCode = z.infer<typeof AnalysisErrorCode>;

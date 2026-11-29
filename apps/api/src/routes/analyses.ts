@@ -1,4 +1,5 @@
 import multipart from "@fastify/multipart";
+import type { AnalysisErrorCode } from "@jachwi/shared";
 import type { FastifyInstance } from "fastify";
 import type { AnalysisPipeline } from "../analysis/pipeline.ts";
 import { LlmError } from "../llm/index.ts";
@@ -10,15 +11,6 @@ import type { PageImage } from "../ocr/engine.ts";
 export const MAX_PAGES = 10;
 export const MAX_PAGE_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES = new Set<PageImage["mediaType"]>(["image/jpeg", "image/png", "image/webp"]);
-
-// Error codes the web app turns into its own copy.
-export type AnalysisErrorCode =
-  | "no_pages"
-  | "unsupported_type"
-  | "too_large"
-  | "llm_unavailable" // our side: key, credit, or model problem
-  | "llm_busy" // rate limited; try again shortly
-  | "analysis_failed";
 
 export function analysisRoutes(pipeline: AnalysisPipeline) {
   return async (app: FastifyInstance) => {

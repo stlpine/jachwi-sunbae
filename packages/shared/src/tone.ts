@@ -1,4 +1,5 @@
-import { type ChecklistItem, PLAIN_WORDS } from "@jachwi/shared";
+import type { ChecklistItem } from "./checklist.ts";
+import { PLAIN_WORDS } from "./plain-words.ts";
 
 // Rule-based tone checker (SPEC 5.1, 8.2 톤 검수). It finds the writing-rule
 // violations code can see; an item with any issue goes back to the LLM to be

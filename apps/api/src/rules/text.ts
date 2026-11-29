@@ -3,7 +3,7 @@
 // comparison goes through normalize() and a fuzzy measure.
 
 // ㆍ (U+318D) must be mapped before NFKC, which turns it into a combining jamo.
-const MIDDLE_DOTS = /[‧·ㆍ・•∙\u119E]/g;
+const MIDDLE_DOTS = /[‧·ㆍ・•∙\u2024\u119E]/g;
 const CHECKBOXES = /[□■☐☑☒✓✔▣◻◼]/g;
 
 // NFKC folds full-width forms; whitespace is dropped because Korean OCR spacing is

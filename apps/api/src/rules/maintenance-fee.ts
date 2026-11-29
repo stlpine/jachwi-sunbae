@@ -1,3 +1,4 @@
+import { formatWon } from "@jachwi/shared";
 import type { BlankValues } from "./blanks.ts";
 import { parseKoreanMoney } from "./numbers.ts";
 import type { RuleItem } from "./rule-items.ts";
@@ -12,15 +13,6 @@ const amountOf = (values: BlankValues, id: string) => {
   const v = values[id];
   return v ? parseKoreanMoney(v) : null;
 };
-
-// 570000 -> "57만 원", 75000 -> "7만 5,000원", 5000 -> "5,000원".
-export function formatWon(won: number): string {
-  const man = Math.floor(won / 10_000);
-  const rest = won % 10_000;
-  if (man === 0) return `${rest.toLocaleString("ko-KR")}원`;
-  if (rest === 0) return `${man.toLocaleString("ko-KR")}만 원`;
-  return `${man.toLocaleString("ko-KR")}만 ${rest.toLocaleString("ko-KR")}원`;
-}
 
 export type MonthlyCost = {
   rent: number | null;

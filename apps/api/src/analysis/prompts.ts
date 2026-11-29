@@ -1,7 +1,7 @@
+import type { ToneIssue } from "@jachwi/shared";
 import { ClauseType, PLAIN_WORDS } from "@jachwi/shared";
 import { describeBasis, STANDARD_CONTRACT } from "@jachwi/shared/reference";
 import type { ItemTemplate } from "../rules/clause-types.ts";
-import type { ToneIssue } from "../rules/tone.ts";
 
 // System prompts for each LLM step. Written in English for the model; everything the
 // user reads must come back in Korean 해요체 (SPEC 5). These have not been tried

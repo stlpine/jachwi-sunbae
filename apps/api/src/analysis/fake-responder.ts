@@ -16,24 +16,37 @@ function reading(): ContractReading {
   };
 }
 
-// The first sentence of the clause, as the source a model would quote.
-const firstSentence = (text: string) =>
-  (text.replace(/^제\d+조\([^)]*\)\s*/, "").match(/.+?다\./)?.[0] ?? text).trim();
+// The sentence a model would quote: the first one whose keywords say what the clause
+// is about (in the demo 제4조 that is ③, the rewritten repair sentence).
+function quotedSentence(text: string): string {
+  const sentences = text
+    .replace(/^제\d+조\([^)]*\)\s*/, "")
+    .split(/(?<=다\.)\s*/)
+    .map((s) => s.replace(/^[①-⑳]\s*/, "").trim())
+    .filter(Boolean);
+  return sentences.find((s) => keywordTypes(s).size > 0) ?? sentences[0] ?? text;
+}
+
+const WHY_BY_STAGE: Record<string, string> = {
+  before_signing: "이 문장 때문에 나중에 돈을 더 낼 수 있어요. 서명 전에 한 번 더 확인해 보세요.",
+  balance_day: "잔금을 내기 전에 확인해야 고쳐 달라고 말하기 쉬워요.",
+  move_in_day: "입주 날 상태를 남겨 두면 나갈 때 다툴 일이 줄어요.",
+};
 
 function details(req: JsonCompletionRequest): ItemDetails {
   const text = req.parts.find((p) => p.type === "text");
   const requests = JSON.parse(text?.type === "text" ? text.text : "[]") as {
     clauseId: string;
     clauseText: string;
-    templates: { id: string }[];
+    templates: { id: string; stage: string }[];
   }[];
   return {
     items: requests.flatMap((r) =>
       r.templates.map((t) => ({
         clauseId: r.clauseId,
         templateId: t.id,
-        why: "이 문장 때문에 나중에 돈을 더 낼 수 있어요. 서명 전에 한 번 더 확인해 보세요.",
-        sourceClause: firstSentence(r.clauseText),
+        why: WHY_BY_STAGE[t.stage] ?? "",
+        sourceClause: quotedSentence(r.clauseText),
         basis: [],
       })),
     ),

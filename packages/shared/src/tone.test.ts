@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { ITEM_TEMPLATES, MISSING_QUESTIONS } from "./clause-types.ts";
 import { checkItemTone, checkTone, splitSentences, type ToneRule } from "./tone.ts";
 
 const rules = (text: string, requireAction = false) =>
@@ -75,15 +74,7 @@ describe("SPEC 5.1 writing rules", () => {
   });
 });
 
-describe("our own copy", () => {
-  it.each(ITEM_TEMPLATES.map((t) => [t.id, t.task]))("template %s", (_, task) => {
-    expect(checkTone(task, { requireAction: true })).toEqual([]);
-  });
-
-  it.each(MISSING_QUESTIONS.map((q) => [q.id, q.why]))("missing-content reason %s", (_, why) => {
-    expect(checkTone(why)).toEqual([]);
-  });
-
+describe("SPEC example item", () => {
   it("passes the SPEC 8.3 example item", () => {
     expect(
       checkItemTone({

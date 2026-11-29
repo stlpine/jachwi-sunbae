@@ -54,6 +54,9 @@ describe("AnalysisPipeline", () => {
       page: 3,
     });
     expect(byId["std-4:repairs-landlord"]?.bbox).not.toBeNull();
+    expect(byId["std-4:repairs-landlord"]?.sourceClause).toBe(
+      "보일러 등 시설물의 고장 및 수리 비용은 임차인이 부담한다.",
+    );
     expect(byId["extra-1:cleaning-fee-negotiate"]).toBeDefined();
     expect(byId["maintenance-fee-breakdown"]?.origin).toBe("maintenance_fee");
     expect(byId["blank-unpaid-taxes"]?.origin).toBe("blank");
