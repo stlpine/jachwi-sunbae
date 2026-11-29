@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./reference": "./src/reference/index.ts"
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc && tsc -p scripts",
+    "reference:statutes": "node scripts/parse-statutes.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"
