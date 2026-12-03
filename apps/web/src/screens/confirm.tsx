@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FIELD_LABELS, labels, messages } from "@/copy";
-import { formatValue } from "@/lib/format";
+import { formatValue, isDateField } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export type ConfirmedValues = Record<string, string>;
@@ -60,6 +60,8 @@ function ValueRow({
       {editing ? (
         <Input
           autoFocus
+          type={isDateField(check.field) ? "date" : "text"}
+          inputMode={isDateField(check.field) ? undefined : "numeric"}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => setEditing(false)}

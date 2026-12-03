@@ -3,9 +3,10 @@ import { useState } from "react";
 import { messages } from "@/copy";
 import { analyze } from "@/lib/api";
 import type { Page } from "@/lib/pages";
+import { type Dates, isIsoDate } from "@/lib/timeline";
 import { AnalyzingScreen } from "@/screens/analyzing";
 import { ChecklistScreen } from "@/screens/checklist";
-import { ConfirmScreen } from "@/screens/confirm";
+import { type ConfirmedValues, ConfirmScreen } from "@/screens/confirm";
 import { UploadScreen } from "@/screens/upload";
 
 // SPEC 6: upload, confirm the extracted values, then the checklist.
@@ -13,7 +14,13 @@ type Step =
   | { name: "upload"; error: string | null }
   | { name: "analyzing" }
   | { name: "confirm"; analysis: Analysis }
-  | { name: "checklist"; analysis: Analysis };
+  | { name: "checklist"; analysis: Analysis; dates: Dates };
+
+const dateOf = (v: string | undefined) => (isIsoDate(v) ? v : null);
+const datesFrom = (values: ConfirmedValues): Dates => ({
+  balanceDate: dateOf(values.balanceDate),
+  handoverDate: dateOf(values.handoverDate),
+});
 
 export function App() {
   const [step, setStep] = useState<Step>({ name: "upload", error: null });
@@ -34,17 +41,19 @@ export function App() {
     case "analyzing":
       return <AnalyzingScreen />;
     case "confirm":
-      // Confirmed values aren't used yet; they will set the 잔금 날 and 입주 날 dates.
       return (
         <ConfirmScreen
           analysis={step.analysis}
-          onConfirm={() => setStep({ name: "checklist", analysis: step.analysis })}
+          onConfirm={(values) =>
+            setStep({ name: "checklist", analysis: step.analysis, dates: datesFrom(values) })
+          }
         />
       );
     case "checklist":
       return (
         <ChecklistScreen
           analysis={step.analysis}
+          dates={step.dates}
           onStartOver={() => setStep({ name: "upload", error: null })}
         />
       );

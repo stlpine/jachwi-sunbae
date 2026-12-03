@@ -1,6 +1,6 @@
-import { checkTone } from "@jachwi/shared";
+import { checkItemTone, checkTone } from "@jachwi/shared";
 import { describe, expect, it } from "vitest";
-import { messages } from "./copy.ts";
+import { BASIC_ITEMS, messages } from "./copy.ts";
 
 // Every sentence on screen follows SPEC 5.1, like the AI output does.
 const sentences: [string, string][] = [
@@ -17,9 +17,30 @@ const sentences: [string, string][] = [
   ["needsReview", messages.needsReview],
   ["emptyStage", messages.emptyStage],
   ["disclaimer", messages.disclaimer],
+  ["noDates", messages.noDates],
+  ["protectedNow", messages.protectedNow],
+  ...(
+    [
+      { name: "before_balance", days: 12 },
+      { name: "balance_day", alsoMoveIn: false },
+      { name: "balance_day", alsoMoveIn: true },
+      { name: "before_move_in", days: 3 },
+      { name: "move_in_day" },
+      { name: "first_week", day: 2 },
+      { name: "settled" },
+    ] as const
+  ).map((phase): [string, string] => [
+    `today ${phase.name} ${JSON.stringify(phase)}`,
+    messages.today(phase) ?? "",
+  ]),
 ];
 
 describe("UI copy", () => {
+  // 기본 항목 follow the same rules as items made from the contract.
+  it.each(BASIC_ITEMS.map((i) => [i.id, i] as const))("basic item %s", (_, item) => {
+    expect(checkItemTone(item)).toEqual([]);
+  });
+
   it.each(sentences)("%s", (_, text) => {
     expect(checkTone(text)).toEqual([]);
   });

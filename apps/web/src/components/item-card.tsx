@@ -1,4 +1,5 @@
-import type { AnalysisItem, Signal } from "@jachwi/shared";
+import type { Signal } from "@jachwi/shared";
+import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { labels, messages, SIGNAL_LABELS } from "@/copy";
@@ -51,12 +52,24 @@ function BasisList({ ids }: { ids: string[] }) {
   );
 }
 
+// A contract item, or a 기본 항목 (no signal, no source clause, maybe a link out).
+export type CardItem = {
+  task: string;
+  why: string;
+  basis: string[];
+  signal?: Signal;
+  sourceClause?: string | null;
+  page?: number | null;
+  needsReview?: boolean;
+  link?: { name: string; url: string };
+};
+
 export function ItemCard({
   item,
   done,
   onToggle,
 }: {
-  item: AnalysisItem;
+  item: CardItem;
   done: boolean;
   onToggle: (done: boolean) => void;
 }) {
@@ -70,7 +83,7 @@ export function ItemCard({
           className="mt-1 size-5"
         />
         <div className="min-w-0 flex-1 space-y-3">
-          <SignalBadge signal={item.signal} />
+          {item.signal && <SignalBadge signal={item.signal} />}
           <p className="text-base font-semibold leading-snug">{item.task}</p>
           {item.needsReview && <p className="text-sm text-signal-yellow">{messages.needsReview}</p>}
           <div>
@@ -85,6 +98,17 @@ export function ItemCard({
               </p>
               <p className="mt-1">{item.sourceClause}</p>
             </blockquote>
+          )}
+          {item.link && (
+            <a
+              href={item.link.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary"
+            >
+              {item.link.name}
+              <ExternalLink className="size-3.5" />
+            </a>
           )}
           {item.basis.length > 0 && <BasisList ids={item.basis} />}
         </div>

@@ -1,4 +1,5 @@
 import type { AnalysisErrorCode, Signal, Stage } from "@jachwi/shared";
+import type { Moment, Phase } from "@/lib/timeline";
 
 // Every sentence the app shows. `messages` must pass the tone checker (SPEC 5.1; see
 // copy.test.ts); `labels` are short UI labels and buttons, which aren't sentences.
@@ -19,6 +20,30 @@ export const messages = {
   nonStandard: "표준계약서와 다른 양식이에요. 조항을 하나씩 모두 읽었어요.",
   needsReview: "확인해 보면 좋아요. 전문가에게 한 번 더 물어보세요.",
   emptyStage: "이 시점에 할 일은 없어요.",
+  noDates: "잔금 날과 입주 날을 알려 주시면 그날 할 일을 맨 위에 보여드려요.",
+  // 오늘 할 일 banner (SPEC 6, 7.4), by where today falls between the dates.
+  today: (phase: Phase): string | null => {
+    switch (phase.name) {
+      case "unknown":
+        return null;
+      case "before_balance":
+        return `잔금 날까지 ${phase.days}일 남았어요. 서명 전 할 일부터 챙겨 보세요.`;
+      case "balance_day":
+        return phase.alsoMoveIn
+          ? "오늘은 잔금 날이자 입주 날이에요. 잔금 내기 전에 등기부부터 확인해 보세요."
+          : "오늘은 잔금 날이에요. 잔금 내기 전에 등기부부터 확인해 보세요.";
+      case "before_move_in":
+        return `입주 날까지 ${phase.days}일 남았어요. 입주 날 할 일을 미리 봐 두세요.`;
+      case "move_in_day":
+        return "오늘은 입주 날이에요. 짐을 풀기 전에 방 상태부터 사진으로 남겨 두세요.";
+      case "first_week":
+        return `입주한 지 ${phase.day}일 됐어요. 새로 찾은 하자가 있으면 집주인분께 알려 두세요.`;
+      case "settled":
+        return "입주 기록은 나갈 때까지 여기 있어요. 필요할 때 다시 열어 보세요.";
+    }
+  },
+  // Shown from the day after 전입신고 is checked off (SPEC 7.4).
+  protectedNow: "이제 내 보증금을 지킬 준비가 끝났어요.",
   disclaimer: "계약서 이해를 돕는 정보예요. 법률 자문이 필요하면 전문가와 상담해 주세요.",
   errors: {
     no_pages: "사진을 한 장 이상 올려 주세요.",
@@ -51,7 +76,86 @@ export const labels = {
   freeChecks: "무료로 확인할 수 있는 곳",
   ocrValue: "글자로 읽은 값",
   llmValue: "사진으로 읽은 값",
+  todayTitle: "오늘 할 일",
+  todayTag: "오늘",
+  basicItems: "누구나 챙기는 기본 할 일",
+  contractItems: "내 계약서에서 나온 할 일",
+  dDay: (days: number) => (days === 0 ? "D-day" : days > 0 ? `D-${days}` : `D+${-days}`),
 };
+
+export const MOMENT_LABELS: Record<Moment, string> = {
+  before_balance: "잔금 내기 전",
+  after_balance: "잔금 낸 직후",
+  move_in: "입주 날",
+  first_week: "입주 후 7일 안",
+};
+
+export type BasicItem = {
+  id: string;
+  moment: Moment;
+  task: string;
+  why: string;
+  basis: string[];
+  link?: { name: string; url: string };
+  // Hidden when the contract already produced this item from a clause template.
+  coveredBy?: string;
+};
+
+// 기본 항목 (SPEC 7.2, 7.4): what every renter needs, kept apart from contract items.
+export const BASIC_ITEMS: BasicItem[] = [
+  {
+    id: "basic-registry",
+    moment: "before_balance",
+    task: "잔금 내기 전에 등기부를 한 번 더 확인해 보세요.",
+    why: "계약한 뒤에 집주인이 집을 담보로 새로 빚을 냈는지 마지막으로 확인해요. 인터넷등기소에서 바로 볼 수 있어요.",
+    basis: [],
+    link: { name: "인터넷등기소", url: "https://www.iros.go.kr" },
+  },
+  {
+    id: "basic-inspect",
+    moment: "before_balance",
+    task: "잔금 내기 전에 방 상태를 둘러보세요.",
+    why: "돈을 다 내기 전에 확인해야 고쳐 달라고 말하기 쉬워요. 물, 보일러, 곰팡이, 벽과 바닥을 봐요.",
+    basis: [],
+  },
+  {
+    id: "basic-move-in-report",
+    moment: "after_balance",
+    task: "잔금 낸 날 전입신고와 확정일자를 함께 받아 두세요.",
+    why: "전입신고는 이 집에 산다고 알리는 거예요. 확정일자는 계약서에 받는 날짜 도장이에요. 둘 다 있어야 집이 경매로 넘어가도 보증금을 먼저 돌려받을 수 있어요. 정부24에서 온라인으로도 할 수 있어요.",
+    basis: ["hlpa-3-1", "hlpa-3_2-2"],
+    link: { name: "정부24", url: "https://www.gov.kr" },
+  },
+  {
+    id: "basic-meters",
+    moment: "move_in",
+    task: "전기·가스·수도 계량기 숫자를 사진으로 찍어 두세요.",
+    why: "이전 세입자가 쓴 요금을 내가 내지 않게 해 줘요.",
+    basis: [],
+    coveredBy: "maintenance-fee-meters",
+  },
+  {
+    id: "basic-lock",
+    moment: "move_in",
+    task: "현관 비밀번호를 바꾸고 받은 열쇠 개수를 적어 두세요.",
+    why: "이전 세입자도 비밀번호를 알고 있을 수 있어요. 열쇠 개수를 적어 두면 나갈 때 다툴 일이 없어요.",
+    basis: [],
+  },
+  {
+    id: "basic-defects",
+    moment: "move_in",
+    task: "찾은 하자를 집주인분께 메시지로 알려 두세요.",
+    why: "원래 있던 흠집이라는 걸 집주인도 알고 있다는 기록이 남아요.",
+    basis: [],
+  },
+  {
+    id: "basic-first-week",
+    moment: "first_week",
+    task: "살면서 새로 찾은 하자는 7일 안에 더 알려 두세요.",
+    why: "처음엔 안 보이던 곰팡이나 물 샘은 며칠 살아 봐야 보여요.",
+    basis: [],
+  },
+];
 
 export const STAGE_LABELS: Record<Stage, string> = {
   before_signing: "서명 전",
