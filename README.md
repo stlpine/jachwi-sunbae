@@ -7,6 +7,7 @@
 | `SPEC.md` | 제품 스펙 |
 | `apps/web/` | MVT frontend (PWA, Netlify에 배포) |
 | `apps/api/` | MVT backend (Fastify, Oracle Cloud 인스턴스에 Docker로 배포) |
+| `apps/ocr/` | OCR과 개인정보 가리기 (Python, RapidOCR 한국어 모델, Docker로 실행) |
 | `packages/shared/` | frontend와 backend가 함께 쓰는 스키마 |
 | `deploy/` | backend 배포 설정 (Docker Compose, Caddy) |
 | `apps/fake-door/` | 페이크 도어 랜딩 페이지와 실험 결과 (완료) |
@@ -61,6 +62,16 @@ pnpm dev
 | http://localhost:5173 | frontend (PWA) |
 | http://localhost:3000/health | backend 상태 확인. `{"ok":true}`가 나오면 정상 |
 
+### OCR 서버 (선택)
+
+`pnpm dev`만 실행하면 OCR 대신 예시 계약서를 읽은 것처럼 동작합니다 (`LLM_PROVIDER=fake`). 실제 사진을 읽으려면 OCR 서버를 Docker로 띄웁니다. Python을 설치할 필요는 없습니다.
+
+```sh
+pnpm ocr          # 이미지를 빌드하고 http://127.0.0.1:8000 에서 실행 (첫 빌드는 몇 분 걸림)
+```
+
+그다음 `apps/api/.env`에 `OCR_URL=http://127.0.0.1:8000`을 넣고 `pnpm dev`를 다시 실행합니다. OCR 서버가 있어야 실제 LLM(`LLM_PROVIDER=claude` 등)을 쓸 수 있습니다. 개인정보를 가리지 않은 사진이 외부 LLM으로 나가지 않게 하려는 장치입니다.
+
 ### 4. 배포와 같은 방식으로 실행
 
 개발 모드는 코드 변경을 바로 반영하는 대신 배포본과 동작이 조금 다를 수 있습니다 (서비스 워커 등). 배포본과 비교할 때는 이 방법을 씁니다.
@@ -82,6 +93,7 @@ frontend는 Netlify가 `apps/web`에서 `pnpm build`를 실행해 만든 `dist` 
 pnpm test         # 단위 테스트 (Vitest)
 pnpm typecheck    # 타입 검사
 pnpm check        # 린트와 포맷 검사 (Biome)
+pnpm test:ocr     # OCR 서버 테스트 (Docker 안에서 실행)
 ```
 
 ## Docker로 실행하기

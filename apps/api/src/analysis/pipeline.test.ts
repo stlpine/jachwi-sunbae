@@ -1,8 +1,11 @@
 import { Analysis } from "@jachwi/shared";
 import { describe, expect, it } from "vitest";
+import { buildContract, DEMO_CONTRACT } from "../fixtures/sample-contract.ts";
 import { FakeAdapter } from "../llm/adapters/fake.ts";
 import { type JsonCompletionRequest, Llm } from "../llm/index.ts";
-import { FakeOcr, NoopRedactor } from "../ocr/engine.ts";
+import { FakeOcr, NoopRedactor, type Redactor } from "../ocr/engine.ts";
+import type { MaskRegion } from "../ocr/pii.ts";
+import type { OcrLine } from "../rules/ocr.ts";
 import { demoResponder } from "./fake-responder.ts";
 import { AnalysisPipeline } from "./pipeline.ts";
 import { SCHEMA_NAMES } from "./schemas.ts";
@@ -142,5 +145,52 @@ describe("AnalysisPipeline", () => {
     expect(
       () => new AnalysisPipeline({ ocr: new FakeOcr(), redactor: new NoopRedactor(), llm: real }),
     ).toThrow(/redactor/);
+  });
+
+  describe("with a masking redactor", () => {
+    const masking = (seen: MaskRegion[][]): Redactor => ({
+      redacts: true,
+      redact: async (pages, regions) => {
+        seen.push([...regions]);
+        return pages.map((p) => ({ ...p, base64: "MASKED" }));
+      },
+    });
+    const llmRecording = (requests: JsonCompletionRequest[]) =>
+      new Llm(
+        new FakeAdapter((req) => {
+          requests.push(req);
+          return demoResponder(req);
+        }),
+      );
+
+    it("sends only masked pages, with the personal data's positions masked", async () => {
+      const lines: OcrLine[] = [
+        ...buildContract(DEMO_CONTRACT).lines,
+        { text: "전화 010-1234-5678", page: 1, bbox: [10, 20, 200, 40] },
+      ];
+      const seen: MaskRegion[][] = [];
+      const requests: JsonCompletionRequest[] = [];
+      const pipeline = new AnalysisPipeline({
+        ocr: new FakeOcr(lines),
+        redactor: masking(seen),
+        llm: llmRecording(requests),
+      });
+      await pipeline.run(PAGES);
+      expect(seen[0]).toContainEqual({ page: 1, bbox: [5, 20, 205, 40] });
+      const images = requests.flatMap((r) => r.parts.filter((p) => p.type === "image"));
+      expect(images.length).toBeGreaterThan(0);
+      expect(images.every((p) => p.type === "image" && p.base64 === "MASKED")).toBe(true);
+    });
+
+    it("stops when OCR read nothing, since nothing could be masked", async () => {
+      const requests: JsonCompletionRequest[] = [];
+      const pipeline = new AnalysisPipeline({
+        ocr: new FakeOcr([]),
+        redactor: masking([]),
+        llm: llmRecording(requests),
+      });
+      await expect(pipeline.run(PAGES)).rejects.toThrow(/no text/);
+      expect(requests).toEqual([]);
+    });
   });
 });

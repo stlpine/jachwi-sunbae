@@ -8,7 +8,7 @@ import {
 } from "@jachwi/shared";
 import type { Llm, LlmPart } from "../llm/index.ts";
 import type { OcrEngine, PageImage, Redactor } from "../ocr/engine.ts";
-import { findPii } from "../ocr/pii.ts";
+import { findPii, maskRegions } from "../ocr/pii.ts";
 import {
   amountConflictItems,
   basisCandidates,
@@ -60,7 +60,9 @@ export class AnalysisPipeline {
     const { ocr, redactor, llm } = this.#deps;
     const lines = await ocr.recognize(pages);
     const doc = new OcrDocument(lines);
-    const masked = await redactor.redact(pages, findPii(lines));
+    // With nothing read there is nothing to find personal data in; don't send the pages.
+    if (redactor.redacts && lines.length === 0) throw new Error("OCR found no text");
+    const masked = await redactor.redact(pages, maskRegions(lines, findPii(lines)));
     const imageParts: LlmPart[] = masked.map((p) => ({
       type: "image",
       mediaType: p.mediaType,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findPii } from "./pii.ts";
+import type { BBox } from "../rules/ocr.ts";
+import { findPii, maskRegions } from "./pii.ts";
 
 const kinds = (...texts: string[]) =>
   findPii(texts.map((text) => ({ text, page: 1 }))).map((h) => [h.line, h.kind]);
@@ -32,5 +33,65 @@ describe("findPii", () => {
         "임차인은 임대인의 동의 없이 임차주택의 구조변경 및 전대나",
       ),
     ).toEqual([]);
+  });
+});
+
+describe("maskRegions", () => {
+  it("pads each hit's box", () => {
+    const lines = [{ text: "010-1234-5678", page: 2, bbox: [100, 200, 300, 240] as BBox }];
+    expect(maskRegions(lines, findPii(lines))).toEqual([{ page: 2, bbox: [90, 200, 310, 240] }]);
+  });
+
+  it("masks the row of a fill-in label to the right edge", () => {
+    // The signature table: printed labels, handwritten values OCR did not read.
+    const lines = [
+      { text: "주민등록번호", page: 3, bbox: [113, 349, 237, 377] as BBox },
+      { text: "전 화", page: 3, bbox: [600, 349, 640, 377] as BBox },
+      { text: "성명", page: 3, bbox: [864, 349, 923, 377] as BBox },
+    ];
+    expect(maskRegions(lines, [])).toEqual([
+      { page: 3, bbox: [113, 335, 1e6, 391] },
+      { page: 3, bbox: [600, 335, 1e6, 391] },
+    ]);
+  });
+
+  it("masks everything below the signature sentence, but not the sentence", () => {
+    const lines = [
+      {
+        text: "본 계약을 증명하기 위하여 계약당사자가 이의없음을 확인하고 각자 서명 또는 날인한다",
+        page: 1,
+        bbox: [98, 821, 559, 843] as BBox,
+      },
+    ];
+    expect(maskRegions(lines, [])).toEqual([{ page: 1, bbox: [0, 848.5, 1e6, 1e6] }]);
+  });
+
+  it("finds the signature sentence through an OCR misreading", () => {
+    const text = "본계약을 중영하기 위하여 계약 당사자가 이의 없음을 확인하고 각각서명·남인한다";
+    const regions = maskRegions([{ text, page: 1, bbox: [59, 854, 600, 874] }], []);
+    expect(regions).toHaveLength(1);
+  });
+
+  it("masks account lines of any length", () => {
+    const lines = [
+      { text: "* 보증금및 월세 입금계좌 : 농협", page: 1, bbox: [115, 781, 400, 801] as BBox },
+    ];
+    expect(maskRegions(lines, [])).toEqual([{ page: 1, bbox: [115, 781, 1e6, 801] }]);
+  });
+
+  it("leaves sentences that mention a label word alone", () => {
+    const lines = [
+      {
+        text: "임차인은 주민등록(전입신고)과 확정일자를 받기로 하고 전화로 알린다",
+        page: 1,
+        bbox: [0, 0, 900, 30] as BBox,
+      },
+    ];
+    expect(maskRegions(lines, [])).toEqual([]);
+  });
+
+  it("refuses a hit it cannot place", () => {
+    const lines = [{ text: "전화 010-1234-5678", page: 1 }];
+    expect(() => maskRegions(lines, findPii(lines))).toThrow(/no position/);
   });
 });

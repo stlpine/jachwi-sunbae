@@ -1,0 +1,21 @@
+# RapidOCR with the Korean PP-OCRv5 recognizer. Build context: apps/ocr.
+FROM python:3.12-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY server.py test_server.py ./
+# RapidOCR downloads each model on first use, and the recognizer only runs when the
+# detector finds text. Warm up on an image with text so the container starts offline.
+RUN python -c "import cv2, numpy as np; from server import create_engine; \
+img = np.full((80, 300, 3), 255, np.uint8); \
+cv2.putText(img, '2026', (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (0, 0, 0), 3); \
+assert create_engine()(img).txts"
+
+RUN useradd --system app
+USER app
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+CMD ["python", "server.py"]

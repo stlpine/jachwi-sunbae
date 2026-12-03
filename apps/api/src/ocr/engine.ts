@@ -1,10 +1,10 @@
 import { buildContract, DEMO_CONTRACT } from "../fixtures/sample-contract.ts";
 import type { OcrLine } from "../rules/ocr.ts";
-import type { PiiHit } from "./pii.ts";
+import type { MaskRegion } from "./pii.ts";
 
 export type PageImage = { mediaType: "image/jpeg" | "image/png" | "image/webp"; base64: string };
 
-// Reads printed text and where it sits on each page. RapidOCR will implement this.
+// Reads printed text and where it sits on each page.
 export interface OcrEngine {
   readonly name: string;
   recognize(pages: readonly PageImage[]): Promise<OcrLine[]>;
@@ -15,7 +15,7 @@ export interface Redactor {
   // False for stand-ins that return pages untouched. The pipeline refuses to pair
   // one of those with a real LLM, so unmasked contracts never leave the server.
   readonly redacts: boolean;
-  redact(pages: readonly PageImage[], hits: readonly PiiHit[]): Promise<PageImage[]>;
+  redact(pages: readonly PageImage[], regions: readonly MaskRegion[]): Promise<PageImage[]>;
 }
 
 // Ignores the images and returns the sample contract's lines. Development only.
