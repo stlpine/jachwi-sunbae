@@ -18,18 +18,19 @@ const logUsage: UsageSink = (record) => app.log.info({ llm: record }, "llm call"
 // Throws on an unknown provider or a missing key, before anything listens.
 const llm = createLlm(process.env, logUsage, demoResponder);
 
-// OCR_URL points at the RapidOCR sidecar (apps/ocr). Without it OCR and masking are
-// stand-ins, and unmasked contracts must not reach a real LLM, so /analyses then
-// only runs with LLM_PROVIDER=fake.
-const ocrUrl = process.env.OCR_URL;
-const ocr: OcrEngine = ocrUrl ? new RapidOcr(ocrUrl) : new FakeOcr();
-const redactor: Redactor = ocrUrl ? new RapidRedactor(ocrUrl) : new NoopRedactor();
+// OCR_URL points at the RapidOCR sidecar (apps/ocr). The fake LLM always answers
+// with the sample contract, so it pairs with the sample OCR, whatever is uploaded.
+// Without OCR_URL a real LLM gets no pipeline: unmasked contracts never leave.
+const realOcr = process.env.OCR_URL && llm.provider !== "fake" ? process.env.OCR_URL : null;
+const ocr: OcrEngine = realOcr ? new RapidOcr(realOcr) : new FakeOcr();
+const redactor: Redactor = realOcr ? new RapidRedactor(realOcr) : new NoopRedactor();
 const pipeline =
   redactor.redacts || llm.provider === "fake"
     ? new AnalysisPipeline({ ocr, redactor, llm })
     : undefined;
 
 const app = buildApp({ corsOrigin, pipeline });
+app.log.info({ llm: llm.provider, ocr: ocr.name }, "analysis setup");
 if (!pipeline) app.log.warn("POST /analyses is off: set OCR_URL or LLM_PROVIDER=fake");
 // LLM_PROBE=off skips the paid startup request (offline dev).
 if (process.env.LLM_PROBE !== "off") await verifyLlm(llm, app.log);

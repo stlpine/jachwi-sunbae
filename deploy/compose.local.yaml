@@ -1,0 +1,33 @@
+# The whole app on one machine: web, api, and OCR. Run from the repo root:
+#   docker compose -f deploy/compose.local.yaml up --build
+# Then open http://localhost:4173. No Node.js or Python needed on the host.
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    ports:
+      - "127.0.0.1:4173:4173"
+    depends_on:
+      - api
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    env_file:
+      - path: local.env
+      - path: ../apps/api/.env
+        required: false
+    environment:
+      OCR_URL: http://ocr:8000
+      CORS_ORIGIN: http://localhost:4173
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      ocr:
+        condition: service_healthy
+
+  # Reachable only by the api container, as on the server.
+  ocr:
+    build: ../apps/ocr

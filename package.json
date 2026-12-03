@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @jachwi/web --filter @jachwi/api dev",
+    "docker": "docker compose -f deploy/compose.local.yaml up --build",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
