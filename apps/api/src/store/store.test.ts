@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { deviceKey, Store } from "./store.ts";
 
 const ANALYSIS: Analysis = {
+  sample: false,
   standardBased: true,
   differences: { changed: 0, added: 0, missing: [] },
   values: [],

@@ -7,6 +7,7 @@ const TOKEN = "dGVzdC10b2tlbi0xMjM0NTY3OA";
 const OTHER = "b3RoZXItdG9rZW4tMTIzNDU2Nzg";
 const auth = (token = TOKEN) => ({ authorization: `Bearer ${token}` });
 const ANALYSIS: Analysis = {
+  sample: false,
   standardBased: false,
   differences: { changed: 0, added: 0, missing: [] },
   values: [],

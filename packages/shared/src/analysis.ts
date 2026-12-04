@@ -33,6 +33,9 @@ export const ValueCheck = z.object({
 export type ValueCheck = z.infer<typeof ValueCheck>;
 
 export const Analysis = z.object({
+  // Made by the fake LLM from the sample contract, whatever was uploaded. Its boxes
+  // describe the sample's layout, not the user's photo.
+  sample: z.boolean().default(false),
   standardBased: z.boolean(),
   // "표준계약서와 다른 곳이 3군데 있어요" (SPEC 7.2).
   differences: z.object({ changed: z.number(), added: z.number(), missing: z.array(z.string()) }),

@@ -100,6 +100,7 @@ export class AnalysisPipeline {
 
     const cost = monthlyCost(values);
     return {
+      sample: llm.provider === "fake",
       standardBased: diff.standardBased,
       differences: {
         changed: diff.clauses.filter((c) => c.status === "changed").length,

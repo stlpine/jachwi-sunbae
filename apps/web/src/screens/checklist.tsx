@@ -1,7 +1,8 @@
-import type { Stage, StoredAnalysis } from "@jachwi/shared";
+import type { AnalysisItem, Stage, StoredAnalysis } from "@jachwi/shared";
 import { ExternalLink, Link as LinkIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type CardAction, ItemCard } from "@/components/item-card";
+import { SourceView } from "@/components/source-view";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -16,6 +17,8 @@ import {
 import { DEVICE_TOKEN, saveDone } from "@/lib/api";
 import { recordLink } from "@/lib/device";
 import { byStage, formatDate, STAGES } from "@/lib/format";
+import { canShowSource } from "@/lib/highlight";
+import { loadPages } from "@/lib/page-store";
 import { checkedSteps, stepsFor } from "@/lib/room";
 import {
   type Dates,
@@ -79,6 +82,25 @@ function TimelineGroup({
   );
 }
 
+// Object URLs for this analysis's page photos, if this device still has them.
+function usePageUrls(analysisId: string): string[] {
+  const [urls, setUrls] = useState<string[]>([]);
+  useEffect(() => {
+    let made: string[] = [];
+    let live = true;
+    void loadPages(analysisId).then((pages) => {
+      if (!live || !pages) return;
+      made = pages.map((p) => URL.createObjectURL(p));
+      setUrls(made);
+    });
+    return () => {
+      live = false;
+      made.forEach(URL.revokeObjectURL);
+    };
+  }, [analysisId]);
+  return urls;
+}
+
 function RecordLink() {
   const link = recordLink(location.origin, DEVICE_TOKEN);
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -123,6 +145,8 @@ export function ChecklistScreen({
   const { analysis } = record;
   const [done, setDone] = useState<Done>(() => new Map(Object.entries(record.done)));
   const [saveFailed, setSaveFailed] = useState(false);
+  const pageUrls = usePageUrls(record.id);
+  const [source, setSource] = useState<AnalysisItem | null>(null);
   const today = toIsoDate(new Date());
   const phase = phaseOn(today, dates);
   const todayMoments = new Set(phaseMoments(phase));
@@ -169,6 +193,11 @@ export function ChecklistScreen({
       <p className="mt-2 text-muted-foreground">
         {analysis.standardBased ? messages.standardDiff(changed + added) : messages.nonStandard}
       </p>
+      {analysis.sample && (
+        <p className="mt-3 rounded-xl bg-signal-yellow-bg p-3 text-sm text-signal-yellow">
+          {messages.sampleResult}
+        </p>
+      )}
 
       <section className="mt-6 rounded-2xl bg-muted p-4">
         <p className="text-sm text-muted-foreground">{labels.todayTitle}</p>
@@ -227,6 +256,11 @@ export function ChecklistScreen({
                   item={item}
                   done={done.has(item.id)}
                   onToggle={(v) => toggle(item.id, v)}
+                  onShowSource={
+                    canShowSource(item, analysis.sample, pageUrls.length)
+                      ? () => setSource(item)
+                      : undefined
+                  }
                 />
               ))}
               {hasBasic && (
@@ -275,6 +309,15 @@ export function ChecklistScreen({
           </a>
         ))}
       </section>
+
+      {source?.bbox && source.page && pageUrls[source.page - 1] && (
+        <SourceView
+          url={pageUrls[source.page - 1] as string}
+          bbox={source.bbox}
+          sentence={source.sourceClause}
+          onClose={() => setSource(null)}
+        />
+      )}
 
       <p className="mt-8 text-xs text-muted-foreground">{messages.disclaimer}</p>
       <Button variant="outline" className="mt-4 w-full" onClick={onStartOver}>

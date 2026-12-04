@@ -72,9 +72,12 @@ export function ItemCard({
   done,
   onToggle,
   action,
+  onShowSource,
 }: {
   item: CardItem;
   action?: CardAction;
+  // Set when this sentence can be boxed on its page photo.
+  onShowSource?: () => void;
   done: boolean;
   onToggle: (done: boolean) => void;
 }) {
@@ -102,6 +105,15 @@ export function ItemCard({
                 {item.page && ` · ${labels.page(item.page)}`}
               </p>
               <p className="mt-1">{item.sourceClause}</p>
+              {onShowSource && (
+                <button
+                  type="button"
+                  onClick={onShowSource}
+                  className="mt-1 text-xs font-medium text-primary"
+                >
+                  {labels.showOnPhoto}
+                </button>
+              )}
             </blockquote>
           )}
           {item.link && (

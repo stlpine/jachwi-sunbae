@@ -59,6 +59,8 @@ export const messages = {
   noDefects: "찾은 하자가 없어요. 사진은 나갈 때까지 여기 있어요.",
   sendDefects: "이 목록을 집주인분께 메시지로 보내 두세요. 원래 있던 흠집이라는 기록이 남아요.",
   defectsCopied: "목록을 복사했어요.",
+  // Fake LLM mode: say so, since the result won't match the uploaded photo.
+  sampleResult: "예시 계약서로 만든 결과예요. 올린 사진의 내용과 다를 수 있어요.",
   disclaimer: "계약서 이해를 돕는 정보예요. 법률 자문이 필요하면 전문가와 상담해 주세요.",
   errors: {
     no_pages: "사진을 한 장 이상 올려 주세요.",
@@ -94,6 +96,8 @@ export const labels = {
   todayTitle: "오늘 할 일",
   myRecord: "내 기록",
   roomCheck: "방 상태 점검",
+  showOnPhoto: "사진에서 보기",
+  close: "닫기",
   startRoomCheck: "점검 시작하기",
   continueRoomCheck: "이어서 점검하기",
   roomProgress: (done: number, total: number) => `${done}/${total}곳 확인`,

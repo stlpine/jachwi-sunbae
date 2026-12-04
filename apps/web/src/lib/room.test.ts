@@ -17,6 +17,7 @@ const item = (id: string, sourceClause: string | null = null): AnalysisItem => (
   needsReview: false,
 });
 const analysis = (items: AnalysisItem[]): Analysis => ({
+  sample: false,
   standardBased: true,
   differences: { changed: 0, added: 0, missing: [] },
   values: [],

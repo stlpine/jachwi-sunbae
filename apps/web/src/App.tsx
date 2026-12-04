@@ -2,6 +2,7 @@ import type { StoredAnalysis } from "@jachwi/shared";
 import { useEffect, useState } from "react";
 import { messages } from "@/copy";
 import { analyze, listAnalyses, reloadAnalysis, saveConfirmed } from "@/lib/api";
+import { savePages } from "@/lib/page-store";
 import type { Page } from "@/lib/pages";
 import { type Dates, isIsoDate } from "@/lib/timeline";
 import { AnalyzingScreen } from "@/screens/analyzing";
@@ -45,6 +46,13 @@ export function App() {
   const submit = async (pages: Page[]) => {
     setStep({ name: "analyzing" });
     const result = await analyze(pages.map((p) => p.blob));
+    // Kept on this device for "사진에서 보기"; the server doesn't keep them.
+    if (result.ok) {
+      savePages(
+        result.record.id,
+        pages.map((p) => p.blob),
+      ).catch((err) => console.warn("pages not kept", err));
+    }
     setStep(
       result.ok
         ? { name: "confirm", record: result.record }

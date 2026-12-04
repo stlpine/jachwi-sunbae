@@ -29,6 +29,7 @@ const sentences: [string, string][] = [
   ["noDefects", messages.noDefects],
   ["sendDefects", messages.sendDefects],
   ["defectsCopied", messages.defectsCopied],
+  ["sampleResult", messages.sampleResult],
   ...ROOM_STEPS.map((step): [string, string] => [`room ${step.id} how`, step.how]),
   ...ROOM_STEPS.flatMap((step) =>
     step.defects.map((d): [string, string] => [`room ${step.id} defect`, `${d.text}.`]),
