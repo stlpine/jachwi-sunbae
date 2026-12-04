@@ -14,7 +14,9 @@ img = np.full((80, 300, 3), 255, np.uint8); \
 cv2.putText(img, '2026', (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (0, 0, 0), 3); \
 assert create_engine()(img).txts"
 
-RUN useradd --system app
+# A uid and gid nothing on the host uses (999 is often the host's docker group).
+RUN groupadd --gid 10002 app \
+ && useradd --uid 10002 --gid 10002 --no-create-home --shell /usr/sbin/nologin app
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
