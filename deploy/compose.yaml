@@ -8,6 +8,8 @@ services:
       OCR_URL: http://ocr:8000
     volumes:
       - api-data:/data
+    # A ceiling, not a reservation; holds up to ten uploaded pages per request.
+    mem_limit: 2g
     # default: Caddy (or the host) and outbound LLM calls; ocr: the sandboxed OCR service.
     networks: [default, ocr]
     depends_on:
@@ -21,8 +23,14 @@ services:
     # It decodes images strangers upload. OCR_RUNTIME=runsc in deploy/.env runs it
     # under gVisor, a sandboxed kernel; install runsc on the server first.
     runtime: ${OCR_RUNTIME:-runc}
+    # Capped so a flood of uploads leaves a core for everything else on the server
+    # (on a 4-core A1: the VPN and other projects). Threads must match the cap: more
+    # threads than allowed CPUs made OCR many times slower in tests.
+    cpus: ${OCR_CPUS:-3}
+    # A ceiling against runaway use, not a reservation. Measured peak: ~450 MB.
+    mem_limit: ${OCR_MEMORY:-4g}
     environment:
-      OCR_THREADS: ${OCR_THREADS:-}
+      OCR_THREADS: ${OCR_THREADS:-3}
     restart: unless-stopped
     networks: [ocr]
 
