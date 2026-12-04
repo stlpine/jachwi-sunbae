@@ -4,6 +4,8 @@ import type { FastifyInstance } from "fastify";
 import type { AnalysisPipeline } from "../analysis/pipeline.ts";
 import { LlmError } from "../llm/index.ts";
 import type { PageImage } from "../ocr/engine.ts";
+import type { Store } from "../store/store.ts";
+import { requireDevice } from "./device.ts";
 
 // POST /analyses: multipart form with one "pages" file per contract page. PDFs are
 // turned into page images in the browser first (SPEC 7.1).
@@ -12,13 +14,15 @@ export const MAX_PAGES = 10;
 export const MAX_PAGE_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES = new Set<PageImage["mediaType"]>(["image/jpeg", "image/png", "image/webp"]);
 
-export function analysisRoutes(pipeline: AnalysisPipeline) {
+export function analysisRoutes(pipeline: AnalysisPipeline, store: Store) {
   return async (app: FastifyInstance) => {
     await app.register(multipart, {
       limits: { files: MAX_PAGES, fileSize: MAX_PAGE_BYTES, fields: 0 },
     });
 
     app.post("/analyses", async (req, reply) => {
+      const device = requireDevice(req, reply);
+      if (!device) return reply;
       const fail = (status: number, error: AnalysisErrorCode) => reply.code(status).send({ error });
       const pages: PageImage[] = [];
       try {
@@ -41,7 +45,7 @@ export function analysisRoutes(pipeline: AnalysisPipeline) {
       if (pages.length === 0) return fail(400, "no_pages");
 
       try {
-        return await pipeline.run(pages);
+        return store.addAnalysis(device, await pipeline.run(pages));
       } catch (err) {
         req.log.error({ err }, "analysis failed");
         if (err instanceof LlmError && err.code === "rate_limited") return fail(503, "llm_busy");

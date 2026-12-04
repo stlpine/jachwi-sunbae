@@ -19,6 +19,9 @@ const sentences: [string, string][] = [
   ["disclaimer", messages.disclaimer],
   ["noDates", messages.noDates],
   ["protectedNow", messages.protectedNow],
+  ["loading", messages.loading],
+  ["linkNote", messages.linkNote],
+  ["linkCopied", messages.linkCopied],
   ...(
     [
       { name: "before_balance", days: 12 },
@@ -46,7 +49,10 @@ describe("UI copy", () => {
   });
 
   // Errors must always tell the user what to do next.
-  it.each(Object.entries(messages.errors))("error %s", (_, text) => {
-    expect(checkTone(text, { requireAction: true })).toEqual([]);
-  });
+  it.each([...Object.entries(messages.errors), ["saveFailed", messages.saveFailed]])(
+    "error %s",
+    (_, text) => {
+      expect(checkTone(text, { requireAction: true })).toEqual([]);
+    },
+  );
 });

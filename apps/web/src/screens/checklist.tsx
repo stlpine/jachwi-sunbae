@@ -1,5 +1,5 @@
-import type { Analysis, Stage } from "@jachwi/shared";
-import { ExternalLink } from "lucide-react";
+import type { Stage, StoredAnalysis } from "@jachwi/shared";
+import { ExternalLink, Link as LinkIcon } from "lucide-react";
 import { useState } from "react";
 import { ItemCard } from "@/components/item-card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ import {
   messages,
   STAGE_LABELS,
 } from "@/copy";
+import { DEVICE_TOKEN, saveDone } from "@/lib/api";
+import { recordLink } from "@/lib/device";
 import { byStage, formatDate, STAGES } from "@/lib/format";
 import {
   type Dates,
@@ -28,7 +30,7 @@ import {
 
 const MOVE_IN_REPORT = "basic-move-in-report";
 
-// Item id -> the day it was checked off, so "the day after 전입신고" can be told apart.
+// Item id -> when it was checked off (server time), so "the day after 전입신고" works.
 type Done = Map<string, string>;
 
 function stageDate(stage: Stage, dates: Dates): string | null {
@@ -72,17 +74,48 @@ function TimelineGroup({
   );
 }
 
+function RecordLink() {
+  const link = recordLink(location.origin, DEVICE_TOKEN);
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const copy = () =>
+    navigator.clipboard.writeText(link).then(
+      () => setState("copied"),
+      () => setState("failed"),
+    );
+  return (
+    <section className="mt-10 space-y-2">
+      <h2 className="text-sm font-semibold">{labels.myRecord}</h2>
+      <p className="text-sm text-muted-foreground">{messages.linkNote}</p>
+      <Button variant="outline" className="w-full" onClick={() => void copy()}>
+        <LinkIcon className="size-4" />
+        {labels.copyLink}
+      </Button>
+      {state === "copied" && <p className="text-sm text-signal-green">{messages.linkCopied}</p>}
+      {/* Clipboard access can be refused; then the link is shown to copy by hand. */}
+      {state === "failed" && (
+        <input
+          readOnly
+          value={link}
+          onFocus={(e) => e.currentTarget.select()}
+          className="w-full rounded-lg border p-2 text-xs"
+        />
+      )}
+    </section>
+  );
+}
+
 export function ChecklistScreen({
-  analysis,
+  record,
   dates,
   onStartOver,
 }: {
-  analysis: Analysis;
+  record: StoredAnalysis;
   dates: Dates;
   onStartOver: () => void;
 }) {
-  // Not saved yet: results live only as long as the page (storage comes later).
-  const [done, setDone] = useState<Done>(new Map());
+  const { analysis } = record;
+  const [done, setDone] = useState<Done>(() => new Map(Object.entries(record.done)));
+  const [saveFailed, setSaveFailed] = useState(false);
   const today = toIsoDate(new Date());
   const phase = phaseOn(today, dates);
   const todayMoments = new Set(phaseMoments(phase));
@@ -92,14 +125,27 @@ export function ChecklistScreen({
   const basic = BASIC_ITEMS.filter(
     (b) => !b.coveredBy || !analysis.items.some((i) => i.id.endsWith(`:${b.coveredBy}`)),
   );
-  const reportedOn = done.get(MOVE_IN_REPORT);
+  const reportedAt = done.get(MOVE_IN_REPORT);
   const { changed, added } = analysis.differences;
 
+  // Shown at once, then saved; a failed save puts the checkbox back.
   const toggle = (id: string, value: boolean) => {
-    const next = new Map(done);
-    if (value) next.set(id, today);
-    else next.delete(id);
-    setDone(next);
+    const before = done.get(id);
+    const update = (doneAt: string | null | undefined) =>
+      setDone((current) => {
+        const next = new Map(current);
+        if (doneAt) next.set(id, doneAt);
+        else next.delete(id);
+        return next;
+      });
+    update(value ? new Date().toISOString() : null);
+    setSaveFailed(false);
+    saveDone(record.id, id, value)
+      .then(update)
+      .catch(() => {
+        update(before);
+        setSaveFailed(true);
+      });
   };
   const countFor = (stage: Stage) =>
     groups[stage].length + basic.filter((b) => MOMENT_STAGE[b.moment] === stage).length;
@@ -116,10 +162,12 @@ export function ChecklistScreen({
         <p className="mt-1 font-semibold leading-snug">
           {messages.today(phase) ?? messages.noDates}
         </p>
-        {reportedOn && daysBetween(reportedOn, today) > 0 && (
+        {reportedAt && daysBetween(toIsoDate(new Date(reportedAt)), today) > 0 && (
           <p className="mt-2 text-sm font-semibold text-signal-green">{messages.protectedNow}</p>
         )}
       </section>
+
+      {saveFailed && <p className="mt-4 text-sm text-signal-red">{messages.saveFailed}</p>}
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Stage)} className="mt-6">
         <TabsList className="grid w-full grid-cols-3">
@@ -178,6 +226,8 @@ export function ChecklistScreen({
           );
         })}
       </Tabs>
+
+      <RecordLink />
 
       <section className="mt-10 space-y-2">
         <h2 className="text-sm font-semibold">{labels.freeChecks}</h2>

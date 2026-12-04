@@ -1,7 +1,7 @@
-import type { Analysis } from "@jachwi/shared";
-import { useState } from "react";
+import type { StoredAnalysis } from "@jachwi/shared";
+import { useEffect, useState } from "react";
 import { messages } from "@/copy";
-import { analyze } from "@/lib/api";
+import { analyze, listAnalyses, saveConfirmed } from "@/lib/api";
 import type { Page } from "@/lib/pages";
 import { type Dates, isIsoDate } from "@/lib/timeline";
 import { AnalyzingScreen } from "@/screens/analyzing";
@@ -9,33 +9,60 @@ import { ChecklistScreen } from "@/screens/checklist";
 import { type ConfirmedValues, ConfirmScreen } from "@/screens/confirm";
 import { UploadScreen } from "@/screens/upload";
 
-// SPEC 6: upload, confirm the extracted values, then the checklist.
+// SPEC 6: upload, confirm the extracted values, then the checklist. The latest saved
+// analysis reopens where it was left.
 type Step =
+  | { name: "loading" }
   | { name: "upload"; error: string | null }
   | { name: "analyzing" }
-  | { name: "confirm"; analysis: Analysis }
-  | { name: "checklist"; analysis: Analysis; dates: Dates };
+  | { name: "confirm"; record: StoredAnalysis }
+  | { name: "checklist"; record: StoredAnalysis };
 
 const dateOf = (v: string | undefined) => (isIsoDate(v) ? v : null);
-const datesFrom = (values: ConfirmedValues): Dates => ({
-  balanceDate: dateOf(values.balanceDate),
-  handoverDate: dateOf(values.handoverDate),
+const datesFrom = (values: ConfirmedValues | null): Dates => ({
+  balanceDate: dateOf(values?.balanceDate),
+  handoverDate: dateOf(values?.handoverDate),
 });
 
+const resume = (record: StoredAnalysis | undefined): Step =>
+  !record
+    ? { name: "upload", error: null }
+    : record.confirmed
+      ? { name: "checklist", record }
+      : { name: "confirm", record };
+
 export function App() {
-  const [step, setStep] = useState<Step>({ name: "upload", error: null });
+  const [step, setStep] = useState<Step>({ name: "loading" });
+
+  useEffect(() => {
+    void listAnalyses().then((list) => {
+      setStep((current) => (current.name === "loading" ? resume(list?.[0]) : current));
+    });
+  }, []);
 
   const submit = async (pages: Page[]) => {
     setStep({ name: "analyzing" });
     const result = await analyze(pages.map((p) => p.blob));
     setStep(
       result.ok
-        ? { name: "confirm", analysis: result.analysis }
+        ? { name: "confirm", record: result.record }
         : { name: "upload", error: messages.errors[result.error] },
     );
   };
 
+  const confirm = (record: StoredAnalysis, values: ConfirmedValues) => {
+    setStep({ name: "checklist", record: { ...record, confirmed: values } });
+    // Kept on screen either way; if this fails, a reload asks to confirm again.
+    saveConfirmed(record.id, values).catch((err) => console.warn("confirm not saved", err));
+  };
+
   switch (step.name) {
+    case "loading":
+      return (
+        <main className="flex min-h-dvh items-center justify-center text-muted-foreground">
+          {messages.loading}
+        </main>
+      );
     case "upload":
       return <UploadScreen error={step.error} onSubmit={(pages) => void submit(pages)} />;
     case "analyzing":
@@ -43,17 +70,15 @@ export function App() {
     case "confirm":
       return (
         <ConfirmScreen
-          analysis={step.analysis}
-          onConfirm={(values) =>
-            setStep({ name: "checklist", analysis: step.analysis, dates: datesFrom(values) })
-          }
+          analysis={step.record.analysis}
+          onConfirm={(values) => confirm(step.record, values)}
         />
       );
     case "checklist":
       return (
         <ChecklistScreen
-          analysis={step.analysis}
-          dates={step.dates}
+          record={step.record}
+          dates={datesFrom(step.record.confirmed)}
           onStartOver={() => setStep({ name: "upload", error: null })}
         />
       );

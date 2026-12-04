@@ -4,6 +4,7 @@ import { buildApp } from "./app.ts";
 import { createLlm, type UsageSink, verifyLlm } from "./llm/index.ts";
 import { FakeOcr, NoopRedactor, type OcrEngine, type Redactor } from "./ocr/engine.ts";
 import { RapidOcr, RapidRedactor } from "./ocr/rapid.ts";
+import { Store } from "./store/store.ts";
 
 // Vite dev server and `vite preview`.
 const DEFAULT_CORS_ORIGINS = ["http://localhost:5173", "http://localhost:4173"];
@@ -29,7 +30,9 @@ const pipeline =
     ? new AnalysisPipeline({ ocr, redactor, llm })
     : undefined;
 
-const app = buildApp({ corsOrigin, pipeline });
+// The Dockerfiles set DATA_DIR=/data (a volume); local dev keeps it in apps/api/data.
+const store = Store.open(process.env.DATA_DIR ?? "data");
+const app = buildApp({ corsOrigin, store, pipeline });
 app.log.info({ llm: llm.provider, ocr: ocr.name }, "analysis setup");
 if (!pipeline) app.log.warn("POST /analyses is off: set OCR_URL or LLM_PROVIDER=fake");
 // LLM_PROBE=off skips the paid startup request (offline dev).

@@ -46,6 +46,21 @@ export const Analysis = z.object({
 });
 export type Analysis = z.infer<typeof Analysis>;
 
+// An analysis as the server keeps it for one device (SPEC 6 가입: no accounts, a
+// random ID per device). Checkmark times are the server's clock.
+export const StoredAnalysis = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  analysis: Analysis,
+  // Values from the confirm screen, by field; null until confirmed.
+  confirmed: z.record(z.string(), z.string()).nullable(),
+  done: z.record(z.string(), z.string()), // item id -> ISO time it was checked off
+});
+export type StoredAnalysis = z.infer<typeof StoredAnalysis>;
+export const StoredAnalyses = z.array(StoredAnalysis);
+// PUT /analyses/:id/checks/:itemId: when it was checked off, or null when unchecked.
+export const CheckResult = z.object({ doneAt: z.string().nullable() });
+
 // Error codes POST /analyses returns as { error }. The web app owns the copy.
 export const AnalysisErrorCode = z.enum([
   "no_pages",

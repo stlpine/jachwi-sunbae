@@ -44,6 +44,12 @@ export const messages = {
   },
   // Shown from the day after 전입신고 is checked off (SPEC 7.4).
   protectedNow: "이제 내 보증금을 지킬 준비가 끝났어요.",
+  loading: "기록을 불러오고 있어요.",
+  saveFailed: "체크한 내용을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.",
+  // SPEC 6 가입: no accounts, so this link is how a record reaches another device.
+  linkNote:
+    "이 링크로 다른 기기에서도 내 기록을 볼 수 있어요. 링크를 가진 사람은 누구나 볼 수 있으니 나만 보관해 주세요.",
+  linkCopied: "링크를 복사했어요.",
   disclaimer: "계약서 이해를 돕는 정보예요. 법률 자문이 필요하면 전문가와 상담해 주세요.",
   errors: {
     no_pages: "사진을 한 장 이상 올려 주세요.",
@@ -77,6 +83,8 @@ export const labels = {
   ocrValue: "글자로 읽은 값",
   llmValue: "사진으로 읽은 값",
   todayTitle: "오늘 할 일",
+  myRecord: "내 기록",
+  copyLink: "내 기록 링크 복사",
   todayTag: "오늘",
   basicItems: "누구나 챙기는 기본 할 일",
   contractItems: "내 계약서에서 나온 할 일",
