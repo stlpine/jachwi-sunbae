@@ -6,7 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY server.py test_server.py ./
+COPY server.py test_server.py bench.py ./
 # RapidOCR downloads each model on first use, and the recognizer only runs when the
 # detector finds text. Warm up on an image with text so the container starts offline.
 RUN python -c "import cv2, numpy as np; from server import create_engine; \

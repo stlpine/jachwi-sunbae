@@ -16,6 +16,11 @@ services:
   # RapidOCR and masking. No published port: only the api container reaches it.
   ocr:
     build: ../apps/ocr
+    # It decodes images strangers upload. OCR_RUNTIME=runsc in deploy/.env runs it
+    # under gVisor, a sandboxed kernel; install runsc on the server first.
+    runtime: ${OCR_RUNTIME:-runc}
+    environment:
+      OCR_THREADS: ${OCR_THREADS:-}
     restart: unless-stopped
 
   caddy:

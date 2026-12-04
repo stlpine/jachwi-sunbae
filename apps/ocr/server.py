@@ -14,7 +14,7 @@ from rapidocr import LangRec, ModelType, OCRVersion, RapidOCR
 MAX_BODY = 150 * 1024 * 1024
 
 
-def create_engine() -> RapidOCR:
+def create_engine(threads: int | None = None) -> RapidOCR:
     # The default recognizer is Chinese/English and cannot read Hangul. The 180-degree
     # line classifier flipped upright lines on real contract photos and turned them into
     # junk; pages arrive upright (the browser applies EXIF rotation), so it stays off.
@@ -24,6 +24,8 @@ def create_engine() -> RapidOCR:
             "Rec.lang_type": LangRec.KOREAN,
             "Rec.ocr_version": OCRVersion.PPOCRV5,
             "Rec.model_type": ModelType.MOBILE,
+            # ONNX Runtime's own choice oversubscribed cores in tests; OCR_THREADS pins it.
+            "EngineConfig.onnxruntime.intra_op_num_threads": threads or -1,
         }
     )
 
@@ -119,6 +121,7 @@ def make_handler(engine: RapidOCR):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
-    server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(create_engine()))
+    threads = int(os.environ.get("OCR_THREADS") or 0) or None
+    server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(create_engine(threads)))
     print(f"ocr listening on {port}", flush=True)
     server.serve_forever()

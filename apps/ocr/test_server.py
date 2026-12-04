@@ -41,6 +41,11 @@ class RecognizeTest(unittest.TestCase):
         self.assertEqual(lines[0]["page"], 1)
         self.assertTrue(x0 < 100 and y0 < 60 and x1 > 300 and y1 > 70, lines[0]["bbox"])
 
+    def test_pinned_threads_still_read(self):
+        img = np.full((120, 700, 3), 255, np.uint8)
+        cv2.putText(img, "2026", (40, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 0), 3)
+        self.assertTrue(recognize(create_engine(threads=2), [{"base64": page(img)}]))
+
     def test_blank_page_has_no_lines(self):
         img = np.full((100, 100, 3), 255, np.uint8)
         self.assertEqual(recognize(create_engine(), [{"base64": page(img)}]), [])
