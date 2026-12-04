@@ -1,4 +1,5 @@
 import base64
+import os
 import unittest
 
 import cv2
@@ -25,6 +26,16 @@ class RedactTest(unittest.TestCase):
         self.assertEqual(out["mediaType"], "image/jpeg")
         self.assertLess(masked[30, 120].mean(), 20)
         self.assertGreater(masked[70, 120].mean(), 235)
+
+    def test_refuses_decompression_bombs(self):
+        # 64 MP of one color: a ~200 KB file that would decode to ~190 MB. The image
+        # sets OPENCV_IO_MAX_IMAGE_PIXELS to 50 MP, so this must fail cleanly.
+        if not os.environ.get("OPENCV_IO_MAX_IMAGE_PIXELS"):
+            self.skipTest("pixel cap is set by the Docker image")
+        ok, buf = cv2.imencode(".png", np.zeros((8000, 8000, 3), np.uint8))
+        assert ok
+        with self.assertRaises(ValueError):
+            redact([{"base64": base64.b64encode(buf).decode(), "regions": []}])
 
     def test_rejects_non_images(self):
         with self.assertRaises(ValueError):

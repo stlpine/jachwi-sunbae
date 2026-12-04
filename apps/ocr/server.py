@@ -31,7 +31,11 @@ def create_engine(threads: int | None = None) -> RapidOCR:
 
 
 def decode(b64: str) -> np.ndarray:
-    img = cv2.imdecode(np.frombuffer(base64.b64decode(b64), np.uint8), cv2.IMREAD_COLOR)
+    try:
+        img = cv2.imdecode(np.frombuffer(base64.b64decode(b64), np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error as err:
+        # Raised, not returned, for images past OPENCV_IO_MAX_IMAGE_PIXELS (Dockerfile).
+        raise ValueError("image too large or unreadable") from err
     if img is None:
         raise ValueError("not an image")
     return img
