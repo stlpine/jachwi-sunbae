@@ -1,3 +1,13 @@
 {$API_DOMAIN} {
+	# 10 pages of up to 10 MB each, plus the multipart framing.
+	request_body {
+		max_size 110MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
 	reverse_proxy api:3000
 }

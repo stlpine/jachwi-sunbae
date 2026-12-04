@@ -90,7 +90,9 @@ export const AnalysisErrorCode = z.enum([
   "unsupported_type",
   "too_large",
   "llm_unavailable", // our side: key, credit, or model problem
-  "llm_busy", // rate limited; try again shortly
+  "llm_busy", // the provider, or our own concurrency cap; try again shortly
+  "rate_limited", // this device or network used its analyses for today
+  "daily_limit", // the service-wide daily count or LLM budget is spent
   "analysis_failed",
 ]);
 export type AnalysisErrorCode = z.infer<typeof AnalysisErrorCode>;

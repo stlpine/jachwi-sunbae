@@ -1,7 +1,9 @@
 # RapidOCR with the Korean PP-OCRv5 recognizer. Build context: apps/ocr.
 FROM python:3.12-slim
 WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# OpenCV refuses to decode images over 50 MP, matching the api's own check, so a
+# decompression bomb that got past it still can't exhaust memory here.
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OPENCV_IO_MAX_IMAGE_PIXELS=50000000
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

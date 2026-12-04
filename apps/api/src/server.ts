@@ -4,6 +4,7 @@ import { buildApp } from "./app.ts";
 import { createLlm, type UsageSink, verifyLlm } from "./llm/index.ts";
 import { FakeOcr, NoopRedactor, type OcrEngine, type Redactor } from "./ocr/engine.ts";
 import { RapidOcr, RapidRedactor } from "./ocr/rapid.ts";
+import { Guard, limitsFromEnv } from "./security/guard.ts";
 import { Store } from "./store/store.ts";
 
 // Vite dev server and `vite preview`.
@@ -14,8 +15,17 @@ const host = process.env.HOST ?? "localhost";
 const port = Number(process.env.PORT ?? 3000);
 const corsOrigin = process.env.CORS_ORIGIN?.split(",") ?? DEFAULT_CORS_ORIGINS;
 
-// Each billed call is one JSON log line with msg "llm call"; grep for it to total costs.
-const logUsage: UsageSink = (record) => app.log.info({ llm: record }, "llm call");
+// The Dockerfiles set DATA_DIR=/data (a volume); local dev keeps it in apps/api/data.
+const store = Store.open(process.env.DATA_DIR ?? "data");
+
+// Each billed call is one JSON log line with msg "llm call", and its cost goes to the
+// database, where the daily budget (LIMIT_DAILY_BUDGET_USD) is checked.
+const logUsage: UsageSink = (record) => {
+  app.log.info({ llm: record }, "llm call");
+  store.recordLlmCost(record.operation, record.model, record.costUsd);
+  if (record.costUsd === null)
+    app.log.warn({ model: record.model }, "no price for this model; budget can't count it");
+};
 // Throws on an unknown provider or a missing key, before anything listens.
 const llm = createLlm(process.env, logUsage, demoResponder);
 
@@ -30,10 +40,11 @@ const pipeline =
     ? new AnalysisPipeline({ ocr, redactor, llm })
     : undefined;
 
-// The Dockerfiles set DATA_DIR=/data (a volume); local dev keeps it in apps/api/data.
-const store = Store.open(process.env.DATA_DIR ?? "data");
-const app = buildApp({ corsOrigin, store, pipeline });
-app.log.info({ llm: llm.provider, ocr: ocr.name }, "analysis setup");
+// TRUST_PROXY=1 behind Caddy (deploy/compose.yaml): the client is one hop back.
+const proxyHops = /^\d+$/.test(process.env.TRUST_PROXY ?? "") ? Number(process.env.TRUST_PROXY) : 0;
+const guard = new Guard(store, limitsFromEnv(process.env));
+const app = buildApp({ corsOrigin, store, guard, pipeline, proxyHops });
+app.log.info({ llm: llm.provider, ocr: ocr.name, limits: guard.limits }, "analysis setup");
 if (!pipeline) app.log.warn("POST /analyses is off: set OCR_URL or LLM_PROVIDER=fake");
 // LLM_PROBE=off skips the paid startup request (offline dev).
 if (process.env.LLM_PROBE !== "off") await verifyLlm(llm, app.log);

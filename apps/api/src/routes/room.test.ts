@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Analysis } from "@jachwi/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
+import { jpegHeader } from "../fixtures/images.ts";
 import { deviceKey, Store } from "../store/store.ts";
 
 const TOKEN = "dGVzdC10b2tlbi0xMjM0NTY3OA";
@@ -35,10 +36,16 @@ function setup() {
   return { app: buildApp({ corsOrigin: "http://localhost:5173", store }), id, photosDir };
 }
 
-function photoForm(bytes = "JPEGDATA", type = "image/jpeg") {
+function photoForm(body: Buffer = jpegHeader(), type = "image/jpeg") {
   const boundary = "----room";
   return {
-    payload: `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="p.jpg"\r\nContent-Type: ${type}\r\n\r\n${bytes}\r\n--${boundary}--\r\n`,
+    payload: Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="photo"; filename="p.jpg"\r\nContent-Type: ${type}\r\n\r\n`,
+      ),
+      body,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]),
     headers: { "content-type": `multipart/form-data; boundary=${boundary}`, ...auth() },
   };
 }
@@ -62,7 +69,9 @@ describe("room check photos", () => {
       headers: auth(),
     });
     expect(mine.headers["content-type"]).toBe("image/jpeg");
-    expect(mine.body).toBe("JPEGDATA");
+    expect(mine.rawPayload.equals(jpegHeader())).toBe(true);
+    expect(mine.headers["x-content-type-options"]).toBe("nosniff");
+    expect(mine.headers["content-security-policy"]).toContain("sandbox");
     const theirs = await app.inject({
       method: "GET",
       url: `/analyses/${id}/photos/${photo.id}`,
@@ -90,12 +99,12 @@ describe("room check photos", () => {
     expect(readdirSync(photosDir)).toEqual([]);
   });
 
-  it("rejects other file types and bad steps", async () => {
+  it("rejects files that aren't images, whatever they claim, and bad steps", async () => {
     const { app, id } = setup();
     const pdf = await app.inject({
       method: "POST",
       url: `/analyses/${id}/photos?step=walls`,
-      ...photoForm("x", "application/pdf"),
+      ...photoForm(Buffer.from("<svg onload=alert(1)>"), "image/jpeg"),
     });
     expect(pdf.statusCode).toBe(415);
     const step = await app.inject({

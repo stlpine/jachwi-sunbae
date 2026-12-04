@@ -11,6 +11,8 @@ services:
     env_file: ../apps/api/.env
     environment:
       OCR_URL: http://ocr:8000
+      # Caddy is the only hop in front; the client address comes from it.
+      TRUST_PROXY: "1"
     volumes:
       - api-data:/data
     # A ceiling, not a reservation; holds up to ten uploaded pages per request.

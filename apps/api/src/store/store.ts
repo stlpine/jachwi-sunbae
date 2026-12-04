@@ -45,7 +45,24 @@ const MIGRATIONS = [
      urgent INTEGER NOT NULL,
      created_at TEXT NOT NULL
    );`,
+  // Usage limits (SPEC 8.3): what each device and IP did, and what the LLM cost.
+  `CREATE TABLE events (
+     kind TEXT NOT NULL,
+     device TEXT NOT NULL,
+     ip TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   );
+   CREATE INDEX events_kind_time ON events (kind, created_at);
+   CREATE TABLE llm_usage (
+     created_at TEXT NOT NULL,
+     operation TEXT NOT NULL,
+     model TEXT NOT NULL,
+     cost_usd REAL
+   );
+   CREATE INDEX llm_usage_time ON llm_usage (created_at);`,
 ];
+
+export type EventKind = "analysis" | "photo";
 
 export type PhotoType = "image/jpeg" | "image/png" | "image/webp";
 const EXTENSIONS: Record<PhotoType, string> = {
@@ -213,6 +230,57 @@ export class Store {
       .prepare("DELETE FROM defects WHERE id = ? AND analysis_id = ?")
       .run(defectId, id);
     return changes > 0;
+  }
+
+  // IPs are kept only as hashes; counting needs equality, not the address.
+  recordEvent(kind: EventKind, device: string, ip: string) {
+    this.#db
+      .prepare("INSERT INTO events (kind, device, ip, created_at) VALUES (?, ?, ?, ?)")
+      .run(kind, device, deviceKey(`ip:${ip}`), this.#now().toISOString());
+  }
+
+  countEvents(kind: EventKind, since: Date, by?: { device?: string; ip?: string }): number {
+    const where = ["kind = ?", "created_at >= ?"];
+    const args: string[] = [kind, since.toISOString()];
+    if (by?.device) {
+      where.push("device = ?");
+      args.push(by.device);
+    }
+    if (by?.ip) {
+      where.push("ip = ?");
+      args.push(deviceKey(`ip:${by.ip}`));
+    }
+    const row = this.#db
+      .prepare(`SELECT COUNT(*) AS n FROM events WHERE ${where.join(" AND ")}`)
+      .get(...args) as { n: number };
+    return row.n;
+  }
+
+  recordLlmCost(operation: string, model: string, costUsd: number | null) {
+    this.#db
+      .prepare("INSERT INTO llm_usage (created_at, operation, model, cost_usd) VALUES (?, ?, ?, ?)")
+      .run(this.#now().toISOString(), operation, model, costUsd);
+  }
+
+  llmCostSince(since: Date): number {
+    const row = this.#db
+      .prepare("SELECT COALESCE(SUM(cost_usd), 0) AS usd FROM llm_usage WHERE created_at >= ?")
+      .get(since.toISOString()) as { usd: number };
+    return row.usd;
+  }
+
+  countPhotos(id: string): number {
+    const row = this.#db
+      .prepare("SELECT COUNT(*) AS n FROM photos WHERE analysis_id = ?")
+      .get(id) as { n: number };
+    return row.n;
+  }
+
+  countDefects(id: string): number {
+    const row = this.#db
+      .prepare("SELECT COUNT(*) AS n FROM defects WHERE analysis_id = ?")
+      .get(id) as { n: number };
+    return row.n;
   }
 
   close() {

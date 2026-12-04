@@ -1,9 +1,11 @@
 import multipart from "@fastify/multipart";
 import type { AnalysisErrorCode } from "@jachwi/shared";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AnalysisPipeline } from "../analysis/pipeline.ts";
 import { LlmError } from "../llm/index.ts";
 import type { PageImage } from "../ocr/engine.ts";
+import type { Guard, Refusal } from "../security/guard.ts";
+import { checkUpload } from "../security/image-check.ts";
 import type { Store } from "../store/store.ts";
 import { requireDevice } from "./device.ts";
 
@@ -12,9 +14,16 @@ import { requireDevice } from "./device.ts";
 
 export const MAX_PAGES = 10;
 export const MAX_PAGE_BYTES = 10 * 1024 * 1024;
-const IMAGE_TYPES = new Set<PageImage["mediaType"]>(["image/jpeg", "image/png", "image/webp"]);
 
-export function analysisRoutes(pipeline: AnalysisPipeline, store: Store) {
+// Refusals the web app explains; too_many never happens for analyses.
+export const REFUSAL_STATUS: Record<Refusal, number> = {
+  rate_limited: 429,
+  daily_limit: 503,
+  llm_busy: 503,
+  too_many: 409,
+};
+
+export function analysisRoutes(pipeline: AnalysisPipeline, store: Store, guard: Guard) {
   return async (app: FastifyInstance) => {
     await app.register(multipart, {
       limits: { files: MAX_PAGES, fileSize: MAX_PAGE_BYTES, fields: 0 },
@@ -24,14 +33,32 @@ export function analysisRoutes(pipeline: AnalysisPipeline, store: Store) {
       const device = requireDevice(req, reply);
       if (!device) return reply;
       const fail = (status: number, error: AnalysisErrorCode) => reply.code(status).send({ error });
+      // Before reading the upload, so a refused request costs nothing.
+      const admission = guard.admitAnalysis(device, req.ip);
+      if (!admission.ok) {
+        return fail(REFUSAL_STATUS[admission.code], admission.code as AnalysisErrorCode);
+      }
+      try {
+        return await analyze(req, fail, device);
+      } finally {
+        admission.release();
+      }
+    });
+
+    async function analyze(
+      req: FastifyRequest,
+      fail: (status: number, error: AnalysisErrorCode) => FastifyReply,
+      device: string,
+    ) {
       const pages: PageImage[] = [];
       try {
         for await (const part of req.files()) {
           if (part.fieldname !== "pages") continue;
-          const mediaType = part.mimetype as PageImage["mediaType"];
-          if (!IMAGE_TYPES.has(mediaType)) return fail(415, "unsupported_type");
           const buffer = await part.toBuffer();
-          pages.push({ mediaType, base64: buffer.toString("base64") });
+          // The real type and size from the bytes; the declared type is the client's word.
+          const check = checkUpload(buffer);
+          if (!check.ok) return fail(check.error === "too_large" ? 413 : 415, check.error);
+          pages.push({ mediaType: check.info.type, base64: buffer.toString("base64") });
         }
       } catch (err) {
         if (err instanceof app.multipartErrors.RequestFileTooLargeError)
@@ -54,6 +81,6 @@ export function analysisRoutes(pipeline: AnalysisPipeline, store: Store) {
         }
         return fail(502, "analysis_failed");
       }
-    });
+    }
   };
 }
