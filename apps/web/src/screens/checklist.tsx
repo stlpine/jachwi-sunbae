@@ -1,7 +1,7 @@
 import type { Stage, StoredAnalysis } from "@jachwi/shared";
 import { ExternalLink, Link as LinkIcon } from "lucide-react";
 import { useState } from "react";
-import { ItemCard } from "@/components/item-card";
+import { type CardAction, ItemCard } from "@/components/item-card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -16,6 +16,7 @@ import {
 import { DEVICE_TOKEN, saveDone } from "@/lib/api";
 import { recordLink } from "@/lib/device";
 import { byStage, formatDate, STAGES } from "@/lib/format";
+import { checkedSteps, stepsFor } from "@/lib/room";
 import {
   type Dates,
   daysBetween,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/timeline";
 
 const MOVE_IN_REPORT = "basic-move-in-report";
+const INSPECT = "basic-inspect"; // SPEC 7.4: 잔금 내기 전 방 상태 점검 (7.5)
 
 // Item id -> when it was checked off (server time), so "the day after 전입신고" works.
 type Done = Map<string, string>;
@@ -45,12 +47,14 @@ function TimelineGroup({
   isToday,
   done,
   onToggle,
+  actions,
 }: {
   moment: Moment;
   items: BasicItem[];
   isToday: boolean;
   done: Done;
   onToggle: (id: string, value: boolean) => void;
+  actions: Record<string, CardAction>;
 }) {
   return (
     <div className="space-y-3">
@@ -68,6 +72,7 @@ function TimelineGroup({
           item={item}
           done={done.has(item.id)}
           onToggle={(v) => onToggle(item.id, v)}
+          action={actions[item.id]}
         />
       ))}
     </div>
@@ -108,10 +113,12 @@ export function ChecklistScreen({
   record,
   dates,
   onStartOver,
+  onRoomCheck,
 }: {
   record: StoredAnalysis;
   dates: Dates;
   onStartOver: () => void;
+  onRoomCheck: () => void;
 }) {
   const { analysis } = record;
   const [done, setDone] = useState<Done>(() => new Map(Object.entries(record.done)));
@@ -126,6 +133,12 @@ export function ChecklistScreen({
     (b) => !b.coveredBy || !analysis.items.some((i) => i.id.endsWith(`:${b.coveredBy}`)),
   );
   const reportedAt = done.get(MOVE_IN_REPORT);
+  const roomSteps = stepsFor(analysis);
+  const roomChecked = checkedSteps(roomSteps, done);
+  const roomAction: CardAction = {
+    label: roomChecked > 0 ? labels.continueRoomCheck : labels.startRoomCheck,
+    onClick: onRoomCheck,
+  };
   const { changed, added } = analysis.differences;
 
   // Shown at once, then saved; a failed save puts the checkbox back.
@@ -188,6 +201,20 @@ export function ChecklistScreen({
                   {formatDate(date)} · {labels.dDay(daysBetween(today, date))}
                 </p>
               )}
+              {stage === "move_in_day" && (
+                <section className="rounded-2xl border-2 border-primary/30 p-4">
+                  <div className="flex items-baseline justify-between">
+                    <h2 className="font-semibold">{labels.roomCheck}</h2>
+                    <span className="text-sm text-muted-foreground">
+                      {labels.roomProgress(roomChecked, roomSteps.length)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">{messages.roomCardIntro}</p>
+                  <Button className="mt-3 h-12 w-full" onClick={onRoomCheck}>
+                    {roomAction.label}
+                  </Button>
+                </section>
+              )}
               {countFor(stage) === 0 && (
                 <p className="py-8 text-center text-muted-foreground">{messages.emptyStage}</p>
               )}
@@ -216,6 +243,7 @@ export function ChecklistScreen({
                           isToday={todayMoments.has(m)}
                           done={done}
                           onToggle={toggle}
+                          actions={{ [INSPECT]: roomAction }}
                         />
                       )
                     );

@@ -1,12 +1,13 @@
 import type { StoredAnalysis } from "@jachwi/shared";
 import { useEffect, useState } from "react";
 import { messages } from "@/copy";
-import { analyze, listAnalyses, saveConfirmed } from "@/lib/api";
+import { analyze, listAnalyses, reloadAnalysis, saveConfirmed } from "@/lib/api";
 import type { Page } from "@/lib/pages";
 import { type Dates, isIsoDate } from "@/lib/timeline";
 import { AnalyzingScreen } from "@/screens/analyzing";
 import { ChecklistScreen } from "@/screens/checklist";
 import { type ConfirmedValues, ConfirmScreen } from "@/screens/confirm";
+import { RoomCheckScreen } from "@/screens/room-check";
 import { UploadScreen } from "@/screens/upload";
 
 // SPEC 6: upload, confirm the extracted values, then the checklist. The latest saved
@@ -16,7 +17,8 @@ type Step =
   | { name: "upload"; error: string | null }
   | { name: "analyzing" }
   | { name: "confirm"; record: StoredAnalysis }
-  | { name: "checklist"; record: StoredAnalysis };
+  | { name: "checklist"; record: StoredAnalysis }
+  | { name: "room"; record: StoredAnalysis };
 
 const dateOf = (v: string | undefined) => (isIsoDate(v) ? v : null);
 const datesFrom = (values: ConfirmedValues | null): Dates => ({
@@ -56,6 +58,12 @@ export function App() {
     saveConfirmed(record.id, values).catch((err) => console.warn("confirm not saved", err));
   };
 
+  // Screens save as they go; coming back, read the record again so both agree.
+  const backToChecklist = async (record: StoredAnalysis) => {
+    const fresh = await reloadAnalysis(record.id);
+    setStep({ name: "checklist", record: fresh ?? record });
+  };
+
   switch (step.name) {
     case "loading":
       return (
@@ -80,7 +88,16 @@ export function App() {
           record={step.record}
           dates={datesFrom(step.record.confirmed)}
           onStartOver={() => setStep({ name: "upload", error: null })}
+          onRoomCheck={() =>
+            void reloadAnalysis(step.record.id).then((fresh) =>
+              setStep({ name: "room", record: fresh ?? step.record }),
+            )
+          }
         />
+      );
+    case "room":
+      return (
+        <RoomCheckScreen record={step.record} onClose={() => void backToChecklist(step.record)} />
       );
   }
 }

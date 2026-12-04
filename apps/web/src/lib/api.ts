@@ -1,4 +1,12 @@
-import { AnalysisErrorCode, CheckResult, StoredAnalyses, StoredAnalysis } from "@jachwi/shared";
+import {
+  AnalysisErrorCode,
+  CheckResult,
+  Defect,
+  type NewDefect,
+  RoomPhoto,
+  StoredAnalyses,
+  StoredAnalysis,
+} from "@jachwi/shared";
 import { deviceToken } from "./device.ts";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
@@ -66,4 +74,43 @@ export async function saveConfirmed(id: string, values: Record<string, string>):
 export async function saveDone(id: string, itemId: string, done: boolean): Promise<string | null> {
   const body = await put(`/analyses/${id}/checks/${encodeURIComponent(itemId)}`, { done });
   return CheckResult.parse(body).doneAt;
+}
+
+async function send(method: "POST" | "DELETE", path: string, body?: BodyInit, json = false) {
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    headers: json ? { ...auth, "content-type": "application/json" } : auth,
+    body,
+  });
+  if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status}`);
+  return res.status === 204 ? null : res.json();
+}
+
+export async function uploadPhoto(id: string, stepId: string, photo: Blob): Promise<RoomPhoto> {
+  const form = new FormData();
+  form.append("photo", photo, "photo.jpg");
+  return RoomPhoto.parse(await send("POST", `/analyses/${id}/photos?step=${stepId}`, form));
+}
+
+// Photos need the device header, so <img> gets an object URL, not the API address.
+export async function photoUrl(id: string, photoId: string): Promise<string> {
+  const res = await fetch(`${API_URL}/analyses/${id}/photos/${photoId}`, { headers: auth });
+  if (!res.ok) throw new Error(`photo ${photoId}: HTTP ${res.status}`);
+  return URL.createObjectURL(await res.blob());
+}
+
+export async function deletePhoto(id: string, photoId: string): Promise<void> {
+  await send("DELETE", `/analyses/${id}/photos/${photoId}`);
+}
+
+export async function addDefect(id: string, defect: NewDefect): Promise<Defect> {
+  return Defect.parse(await send("POST", `/analyses/${id}/defects`, JSON.stringify(defect), true));
+}
+
+export async function deleteDefect(id: string, defectId: string): Promise<void> {
+  await send("DELETE", `/analyses/${id}/defects/${defectId}`);
+}
+
+export async function reloadAnalysis(id: string): Promise<StoredAnalysis | null> {
+  return (await listAnalyses())?.find((a) => a.id === id) ?? null;
 }

@@ -1,10 +1,17 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { Analysis, type StoredAnalysis } from "@jachwi/shared";
+import {
+  Analysis,
+  type Defect,
+  type NewDefect,
+  type RoomPhoto,
+  type StoredAnalysis,
+} from "@jachwi/shared";
 
-// Analyses, confirmed values, and checkmarks per device, in one SQLite file.
+// Analyses, confirmed values, checkmarks, and the 입주 날 room check per device, in one
+// SQLite file. Room photos are files on disk; the database holds their server time.
 // Devices are known only by the SHA-256 of their token, so a copy of the database
 // does not hand out anyone's "내 기록 링크".
 
@@ -23,7 +30,29 @@ const MIGRATIONS = [
      done_at TEXT NOT NULL,
      PRIMARY KEY (analysis_id, item_id)
    );`,
+  `CREATE TABLE photos (
+     id TEXT PRIMARY KEY,
+     analysis_id TEXT NOT NULL REFERENCES analyses (id) ON DELETE CASCADE,
+     step_id TEXT NOT NULL,
+     media_type TEXT NOT NULL,
+     taken_at TEXT NOT NULL
+   );
+   CREATE TABLE defects (
+     id TEXT PRIMARY KEY,
+     analysis_id TEXT NOT NULL REFERENCES analyses (id) ON DELETE CASCADE,
+     step_id TEXT NOT NULL,
+     text TEXT NOT NULL,
+     urgent INTEGER NOT NULL,
+     created_at TEXT NOT NULL
+   );`,
 ];
+
+export type PhotoType = "image/jpeg" | "image/png" | "image/webp";
+const EXTENSIONS: Record<PhotoType, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 export const deviceKey = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -32,10 +61,19 @@ type Row = { id: string; created_at: string; analysis: string; confirmed: string
 export class Store {
   readonly #db: DatabaseSync;
   readonly #now: () => Date;
+  readonly #photosDir: string | null;
 
-  constructor(path: string, now: () => Date = () => new Date()) {
+  constructor(
+    path: string,
+    {
+      now = () => new Date(),
+      photosDir = null,
+    }: { now?: () => Date; photosDir?: string | null } = {},
+  ) {
     this.#db = new DatabaseSync(path);
     this.#now = now;
+    this.#photosDir = photosDir;
+    if (photosDir) mkdirSync(photosDir, { recursive: true });
     this.#db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
     this.#migrate();
   }
@@ -43,7 +81,7 @@ export class Store {
   // DATA_DIR/jachwi.db; the Dockerfile points DATA_DIR at the /data volume.
   static open(dataDir: string): Store {
     mkdirSync(dataDir, { recursive: true });
-    return new Store(join(dataDir, "jachwi.db"));
+    return new Store(join(dataDir, "jachwi.db"), { photosDir: join(dataDir, "photos") });
   }
 
   #migrate() {
@@ -61,7 +99,7 @@ export class Store {
     this.#db
       .prepare("INSERT INTO analyses (id, device, created_at, analysis) VALUES (?, ?, ?, ?)")
       .run(id, device, createdAt, JSON.stringify(analysis));
-    return { id, createdAt, analysis, confirmed: null, done: {} };
+    return { id, createdAt, analysis, confirmed: null, done: {}, photos: [], defects: [] };
   }
 
   // Newest first.
@@ -94,7 +132,7 @@ export class Store {
   // The time it was checked off, null when unchecked, or undefined when the analysis
   // is not this device's. Checking an already checked item keeps the first time.
   setDone(device: string, id: string, itemId: string, done: boolean): string | null | undefined {
-    if (!this.get(device, id)) return undefined;
+    if (!this.#owns(device, id)) return undefined;
     if (!done) {
       this.#db.prepare("DELETE FROM checks WHERE analysis_id = ? AND item_id = ?").run(id, itemId);
       return null;
@@ -106,6 +144,75 @@ export class Store {
       .prepare("SELECT done_at FROM checks WHERE analysis_id = ? AND item_id = ?")
       .get(id, itemId) as { done_at: string };
     return row.done_at;
+  }
+
+  #owns(device: string, id: string): boolean {
+    return !!this.#db.prepare("SELECT 1 FROM analyses WHERE device = ? AND id = ?").get(device, id);
+  }
+
+  #photoPath(photoId: string, mediaType: PhotoType): string {
+    if (!this.#photosDir) throw new Error("this store has no photo directory");
+    return join(this.#photosDir, `${photoId}.${EXTENSIONS[mediaType]}`);
+  }
+
+  // Undefined when the analysis is not this device's.
+  addPhoto(
+    device: string,
+    id: string,
+    stepId: string,
+    mediaType: PhotoType,
+    bytes: Uint8Array,
+  ): RoomPhoto | undefined {
+    if (!this.#owns(device, id)) return undefined;
+    const photo = { id: randomUUID(), stepId, takenAt: this.#now().toISOString() };
+    writeFileSync(this.#photoPath(photo.id, mediaType), bytes);
+    this.#db
+      .prepare(
+        "INSERT INTO photos (id, analysis_id, step_id, media_type, taken_at) VALUES (?, ?, ?, ?, ?)",
+      )
+      .run(photo.id, id, stepId, mediaType, photo.takenAt);
+    return photo;
+  }
+
+  photoFile(
+    device: string,
+    id: string,
+    photoId: string,
+  ): { path: string; mediaType: PhotoType } | null {
+    if (!this.#owns(device, id)) return null;
+    const row = this.#db
+      .prepare("SELECT media_type FROM photos WHERE id = ? AND analysis_id = ?")
+      .get(photoId, id) as { media_type: PhotoType } | undefined;
+    return row
+      ? { path: this.#photoPath(photoId, row.media_type), mediaType: row.media_type }
+      : null;
+  }
+
+  deletePhoto(device: string, id: string, photoId: string): boolean {
+    const file = this.photoFile(device, id, photoId);
+    if (!file) return false;
+    this.#db.prepare("DELETE FROM photos WHERE id = ?").run(photoId);
+    rmSync(file.path, { force: true });
+    return true;
+  }
+
+  addDefect(device: string, id: string, defect: NewDefect): Defect | undefined {
+    if (!this.#owns(device, id)) return undefined;
+    const row = { id: randomUUID(), ...defect, createdAt: this.#now().toISOString() };
+    this.#db
+      .prepare(
+        "INSERT INTO defects (id, analysis_id, step_id, text, urgent, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run(row.id, id, row.stepId, row.text, row.urgent ? 1 : 0, row.createdAt);
+    return row;
+  }
+
+  deleteDefect(device: string, id: string, defectId: string): boolean {
+    if (!this.#owns(device, id)) return false;
+    const { changes } = this.#db
+      .prepare("DELETE FROM defects WHERE id = ? AND analysis_id = ?")
+      .run(defectId, id);
+    return changes > 0;
   }
 
   close() {
@@ -122,6 +229,32 @@ export class Store {
       analysis: Analysis.parse(JSON.parse(row.analysis)),
       confirmed: row.confirmed ? JSON.parse(row.confirmed) : null,
       done: Object.fromEntries(checks.map((c) => [c.item_id, c.done_at])),
+      photos: (
+        this.#db
+          .prepare(
+            "SELECT id, step_id, taken_at FROM photos WHERE analysis_id = ? ORDER BY taken_at",
+          )
+          .all(row.id) as { id: string; step_id: string; taken_at: string }[]
+      ).map((p) => ({ id: p.id, stepId: p.step_id, takenAt: p.taken_at })),
+      defects: (
+        this.#db
+          .prepare(
+            "SELECT id, step_id, text, urgent, created_at FROM defects WHERE analysis_id = ? ORDER BY created_at",
+          )
+          .all(row.id) as {
+          id: string;
+          step_id: string;
+          text: string;
+          urgent: number;
+          created_at: string;
+        }[]
+      ).map((d) => ({
+        id: d.id,
+        stepId: d.step_id,
+        text: d.text,
+        urgent: d.urgent === 1,
+        createdAt: d.created_at,
+      })),
     };
   }
 }

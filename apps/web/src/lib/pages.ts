@@ -26,9 +26,9 @@ function canvasOf(width: number, height: number) {
   return { canvas, ctx };
 }
 
-async function imagePage(file: File): Promise<Blob> {
+async function imagePage(file: File, longEdge = LONG_EDGE): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, LONG_EDGE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, longEdge / Math.max(bitmap.width, bitmap.height));
   const { canvas, ctx } = canvasOf(bitmap.width * scale, bitmap.height * scale);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
@@ -67,3 +67,6 @@ export async function filesToPages(files: readonly File[]): Promise<Page[]> {
   }
   return blobs.map((blob) => ({ id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob) }));
 }
+
+// Room check photos: re-encoding drops EXIF (location included) before upload.
+export const shrinkPhoto = (file: File): Promise<Blob> => imagePage(file, 1600);

@@ -46,6 +46,24 @@ export const Analysis = z.object({
 });
 export type Analysis = z.infer<typeof Analysis>;
 
+// 입주 날 방 상태 점검 (SPEC 7.5, 7.6). takenAt is the server's clock at upload.
+export const RoomPhoto = z.object({ id: z.string(), stepId: z.string(), takenAt: z.string() });
+export type RoomPhoto = z.infer<typeof RoomPhoto>;
+export const Defect = z.object({
+  id: z.string(),
+  stepId: z.string(),
+  text: z.string(),
+  urgent: z.boolean(), // 바로 고쳐야 하는 것: 보일러, 누수, 잠금장치
+  createdAt: z.string(),
+});
+export type Defect = z.infer<typeof Defect>;
+export const NewDefect = z.object({
+  stepId: z.string().regex(/^[a-z-]{1,30}$/),
+  text: z.string().trim().min(1).max(100),
+  urgent: z.boolean(),
+});
+export type NewDefect = z.infer<typeof NewDefect>;
+
 // An analysis as the server keeps it for one device (SPEC 6 가입: no accounts, a
 // random ID per device). Checkmark times are the server's clock.
 export const StoredAnalysis = z.object({
@@ -55,6 +73,8 @@ export const StoredAnalysis = z.object({
   // Values from the confirm screen, by field; null until confirmed.
   confirmed: z.record(z.string(), z.string()).nullable(),
   done: z.record(z.string(), z.string()), // item id -> ISO time it was checked off
+  photos: z.array(RoomPhoto),
+  defects: z.array(Defect),
 });
 export type StoredAnalysis = z.infer<typeof StoredAnalysis>;
 export const StoredAnalyses = z.array(StoredAnalysis);

@@ -50,6 +50,15 @@ export const messages = {
   linkNote:
     "이 링크로 다른 기기에서도 내 기록을 볼 수 있어요. 링크를 가진 사람은 누구나 볼 수 있으니 나만 보관해 주세요.",
   linkCopied: "링크를 복사했어요.",
+  // 입주 날 방 상태 점검 (SPEC 7.5, 7.6)
+  roomCardIntro: "물, 보일러, 벽과 바닥까지 한 곳씩 확인하고 사진으로 남겨요.",
+  photoTip: "멀리서 한 장, 가까이서 한 장 찍어 주세요. 손가락을 옆에 두면 크기를 알 수 있어요.",
+  photoTime: "앱에서 찍은 사진은 찍은 시각이 함께 저장돼요.",
+  photoFailed: "사진을 올리지 못했어요. 인터넷 연결을 확인하고 다시 찍어 주세요.",
+  roomDone: (places: number) => `오늘 확인한 ${places}곳, 나갈 때 내 보증금을 지켜줄 거예요.`,
+  noDefects: "찾은 하자가 없어요. 사진은 나갈 때까지 여기 있어요.",
+  sendDefects: "이 목록을 집주인분께 메시지로 보내 두세요. 원래 있던 흠집이라는 기록이 남아요.",
+  defectsCopied: "목록을 복사했어요.",
   disclaimer: "계약서 이해를 돕는 정보예요. 법률 자문이 필요하면 전문가와 상담해 주세요.",
   errors: {
     no_pages: "사진을 한 장 이상 올려 주세요.",
@@ -84,6 +93,26 @@ export const labels = {
   llmValue: "사진으로 읽은 값",
   todayTitle: "오늘 할 일",
   myRecord: "내 기록",
+  roomCheck: "방 상태 점검",
+  startRoomCheck: "점검 시작하기",
+  continueRoomCheck: "이어서 점검하기",
+  roomProgress: (done: number, total: number) => `${done}/${total}곳 확인`,
+  what: "확인할 것",
+  how: "이렇게 확인해요",
+  photos: "사진",
+  uploading: "올리는 중",
+  deletePhoto: "사진 지우기",
+  defects: "찾은 하자",
+  ownDefect: "목록에 없으면 직접 적기",
+  addDefect: "추가",
+  prev: "이전",
+  next: "확인했어요",
+  finish: "점검 마치기",
+  backToChecklist: "체크리스트로 돌아가기",
+  fromContract: "내 계약서",
+  copyDefects: "목록 복사하기",
+  urgentDefects: "바로 고쳐 달라고 할 곳",
+  otherDefects: "입주 전부터 있던 곳",
   copyLink: "내 기록 링크 복사",
   todayTag: "오늘",
   basicItems: "누구나 챙기는 기본 할 일",
@@ -194,3 +223,117 @@ export const FREE_CHECKS = [
   { name: "인터넷등기소", what: "등기부 보기", url: "https://www.iros.go.kr" },
   { name: "정부24", what: "전입신고", url: "https://www.gov.kr" },
 ];
+
+export type DefectChoice = { text: string; urgent: boolean };
+
+export type RoomStep = {
+  id: string;
+  zone: string;
+  what: string;
+  how: string;
+  defects: DefectChoice[];
+  // Only on the check when the contract produced this clause template (SPEC 7.5).
+  fromTemplate?: string;
+};
+
+const fix = (text: string): DefectChoice => ({ text, urgent: true });
+const note = (text: string): DefectChoice => ({ text, urgent: false });
+
+// SPEC 7.5 zones and the 7.6 defect choices, in walking order.
+export const ROOM_STEPS: RoomStep[] = [
+  {
+    id: "water",
+    zone: "물",
+    what: "수압, 온수, 배수",
+    how: "세면대, 샤워기, 싱크대 물을 함께 틀어 보세요. 뜨거운 물이 1분 안에 나오는지, 물이 잘 빠지는지 봐요.",
+    defects: [note("뜨거운 물이 늦게 나와요"), note("물이 잘 안 빠져요"), note("수압이 약해요")],
+  },
+  {
+    id: "boiler",
+    zone: "보일러",
+    what: "작동, 물 샘",
+    how: "난방을 켜고 10분 뒤 바닥이 따뜻해지는지 확인해요. 보일러 아래에 물 자국이 있는지도 봐요.",
+    defects: [fix("난방이 안 돼요"), fix("보일러 아래로 물이 새요")],
+  },
+  {
+    id: "mold",
+    zone: "곰팡이·물 샘",
+    what: "벽 모서리, 창틀, 천장, 화장실 실리콘",
+    how: "가구 뒤와 붙박이장 안쪽까지 봐요. 검은 점이나 누런 얼룩이 있으면 찍어 두세요.",
+    defects: [note("곰팡이가 있어요"), fix("물이 샌 자국이 있어요")],
+  },
+  {
+    id: "walls",
+    zone: "벽·바닥",
+    what: "벽지 찢김, 얼룩, 못 자국, 바닥 긁힘과 들뜸",
+    how: "핸드폰 플래시를 비스듬히 비추면 작은 흠집도 잘 보여요.",
+    defects: [
+      note("벽지가 찢어져 있어요"),
+      note("벽에 얼룩이 있어요"),
+      note("못 자국이 있어요"),
+      note("바닥이 긁혀 있어요"),
+      note("바닥이 들떠 있어요"),
+    ],
+  },
+  {
+    id: "windows",
+    zone: "창문·문",
+    what: "잠금장치, 방충망, 틈새",
+    how: "창문을 모두 열고 닫아 보고 잠가 보세요. 방충망에 구멍이 있는지 봐요.",
+    defects: [
+      fix("잠금장치가 잘 안 잠겨요"),
+      note("방충망에 구멍이 있어요"),
+      note("창문 틈으로 바람이 들어와요"),
+    ],
+  },
+  {
+    id: "options",
+    zone: "옵션 가전",
+    what: "계약서에 적힌 옵션 가전",
+    how: "하나씩 켜서 5분 넘게 작동해 보세요. 흠집이 있으면 가까이서 찍어 두세요.",
+    defects: [note("작동하지 않는 가전이 있어요"), note("가전에 흠집이 있어요")],
+    fromTemplate: "options-check",
+  },
+  {
+    id: "electric",
+    zone: "전기",
+    what: "콘센트, 전등, 화재경보기",
+    how: "핸드폰 충전기를 콘센트마다 꽂아 보세요. 전등도 하나씩 켜 봐요.",
+    defects: [
+      note("안 되는 콘센트가 있어요"),
+      note("안 켜지는 전등이 있어요"),
+      note("화재경보기가 없거나 안 울려요"),
+    ],
+  },
+  {
+    id: "cleaning",
+    zone: "청소 상태",
+    what: "바닥, 화장실, 주방",
+    how: "방 전체가 나오게 찍고, 더러운 곳은 가까이서 한 장 더 찍어 두세요.",
+    defects: [note("청소가 안 되어 있어요")],
+    fromTemplate: "cleaning-fee-photo",
+  },
+  {
+    id: "meters",
+    zone: "계량기",
+    what: "전기, 가스, 수도 계량기 숫자",
+    how: "숫자가 잘 보이게 가까이서 찍어 두세요. 이전 세입자가 쓴 요금을 내가 내지 않게 해 줘요.",
+    defects: [],
+  },
+];
+
+// The message the user sends the landlord (SPEC 7.6). It is the user's own words, so
+// it reads as a tenant writing, not as the app.
+export function defectMessage(m: {
+  date: string;
+  urgent: string[];
+  other: string[];
+  photoCount: number;
+}): string {
+  const lines = [`안녕하세요. ${m.date}에 입주하면서 방 상태를 확인했어요.`];
+  if (m.urgent.length)
+    lines.push("", "바로 고쳐 주셨으면 하는 곳", ...m.urgent.map((d) => `- ${d}`));
+  if (m.other.length) lines.push("", "입주 전부터 있던 곳", ...m.other.map((d) => `- ${d}`));
+  lines.push("", `사진 ${m.photoCount}장을 찍어 두었어요. 확인 부탁드려요.`);
+  return lines.join("\n");
+}

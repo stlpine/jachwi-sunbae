@@ -1,6 +1,6 @@
 import { checkItemTone, checkTone } from "@jachwi/shared";
 import { describe, expect, it } from "vitest";
-import { BASIC_ITEMS, messages } from "./copy.ts";
+import { BASIC_ITEMS, messages, ROOM_STEPS } from "./copy.ts";
 
 // Every sentence on screen follows SPEC 5.1, like the AI output does.
 const sentences: [string, string][] = [
@@ -22,6 +22,17 @@ const sentences: [string, string][] = [
   ["loading", messages.loading],
   ["linkNote", messages.linkNote],
   ["linkCopied", messages.linkCopied],
+  ["roomCardIntro", messages.roomCardIntro],
+  ["photoTip", messages.photoTip],
+  ["photoTime", messages.photoTime],
+  ["roomDone", messages.roomDone(9)],
+  ["noDefects", messages.noDefects],
+  ["sendDefects", messages.sendDefects],
+  ["defectsCopied", messages.defectsCopied],
+  ...ROOM_STEPS.map((step): [string, string] => [`room ${step.id} how`, step.how]),
+  ...ROOM_STEPS.flatMap((step) =>
+    step.defects.map((d): [string, string] => [`room ${step.id} defect`, `${d.text}.`]),
+  ),
   ...(
     [
       { name: "before_balance", days: 12 },
@@ -49,10 +60,11 @@ describe("UI copy", () => {
   });
 
   // Errors must always tell the user what to do next.
-  it.each([...Object.entries(messages.errors), ["saveFailed", messages.saveFailed]])(
-    "error %s",
-    (_, text) => {
-      expect(checkTone(text, { requireAction: true })).toEqual([]);
-    },
-  );
+  it.each([
+    ...Object.entries(messages.errors),
+    ["saveFailed", messages.saveFailed],
+    ["photoFailed", messages.photoFailed],
+  ])("error %s", (_, text) => {
+    expect(checkTone(text, { requireAction: true })).toEqual([]);
+  });
 });

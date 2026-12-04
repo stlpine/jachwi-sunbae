@@ -18,7 +18,9 @@ function clock(...times: string[]) {
 
 describe("Store", () => {
   it("lists a device's analyses newest first, and no one else's", () => {
-    const store = new Store(":memory:", clock("2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"));
+    const store = new Store(":memory:", {
+      now: clock("2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"),
+    });
     const older = store.addAnalysis("a", ANALYSIS);
     const newer = store.addAnalysis("a", ANALYSIS);
     store.addAnalysis("b", ANALYSIS);
@@ -35,10 +37,9 @@ describe("Store", () => {
   });
 
   it("keeps the first check-off time and forgets unchecked items", () => {
-    const store = new Store(
-      ":memory:",
-      clock("2026-12-01T00:00:00Z", "2026-12-03T09:00:00Z", "2026-12-04T09:00:00Z"),
-    );
+    const store = new Store(":memory:", {
+      now: clock("2026-12-01T00:00:00Z", "2026-12-03T09:00:00Z", "2026-12-04T09:00:00Z"),
+    });
     const { id } = store.addAnalysis("a", ANALYSIS);
     expect(store.setDone("a", id, "basic-meters", true)).toBe("2026-12-03T09:00:00.000Z");
     expect(store.setDone("a", id, "basic-meters", true)).toBe("2026-12-03T09:00:00.000Z");

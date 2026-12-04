@@ -1,6 +1,7 @@
 import type { Signal } from "@jachwi/shared";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { labels, messages, SIGNAL_LABELS } from "@/copy";
 import { cn } from "@/lib/utils";
@@ -64,12 +65,16 @@ export type CardItem = {
   link?: { name: string; url: string };
 };
 
+export type CardAction = { label: string; onClick: () => void };
+
 export function ItemCard({
   item,
   done,
   onToggle,
+  action,
 }: {
   item: CardItem;
+  action?: CardAction;
   done: boolean;
   onToggle: (done: boolean) => void;
 }) {
@@ -111,6 +116,11 @@ export function ItemCard({
             </a>
           )}
           {item.basis.length > 0 && <BasisList ids={item.basis} />}
+          {action && (
+            <Button size="sm" onClick={action.onClick}>
+              {action.label}
+            </Button>
+          )}
         </div>
       </div>
     </article>
