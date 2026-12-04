@@ -24,6 +24,8 @@ services:
       CORS_ORIGIN: http://localhost:4173
     ports:
       - "127.0.0.1:3000:3000"
+    # default: Caddy (or the host) and outbound LLM calls; ocr: the sandboxed OCR service.
+    networks: [default, ocr]
     depends_on:
       ocr:
         condition: service_healthy
@@ -31,3 +33,9 @@ services:
   # Reachable only by the api container, as on the server.
   ocr:
     build: ../apps/ocr
+    networks: [ocr]
+
+# internal: no route to the internet, as on the server (see compose.yaml).
+networks:
+  ocr:
+    internal: true

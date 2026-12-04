@@ -8,6 +8,8 @@ services:
       OCR_URL: http://ocr:8000
     volumes:
       - api-data:/data
+    # default: Caddy (or the host) and outbound LLM calls; ocr: the sandboxed OCR service.
+    networks: [default, ocr]
     depends_on:
       ocr:
         condition: service_healthy
@@ -22,6 +24,7 @@ services:
     environment:
       OCR_THREADS: ${OCR_THREADS:-}
     restart: unless-stopped
+    networks: [ocr]
 
   caddy:
     image: caddy:2
@@ -36,6 +39,12 @@ services:
     depends_on:
       - api
     restart: unless-stopped
+
+# internal: no route to the internet. If the OCR service were ever taken over, it could
+# reach only the api, so contract photos passing through it have no way out.
+networks:
+  ocr:
+    internal: true
 
 volumes:
   api-data:
