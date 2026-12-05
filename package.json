@@ -15,7 +15,8 @@
     "check": "biome check .",
     "fix": "biome check --write .",
     "ocr": "docker build -t jachwi-ocr apps/ocr && docker run --rm -p 127.0.0.1:8000:8000 jachwi-ocr",
-    "test:ocr": "docker build -q -t jachwi-ocr apps/ocr && docker run --rm --network none jachwi-ocr python -m unittest"
+    "test:ocr": "docker build -q -t jachwi-ocr apps/ocr && docker run --rm --network none jachwi-ocr python -m unittest",
+    "build:netlify": "VITE_API_URL=https://jachwi-sunbae.duckdns.org pnpm --filter @jachwi/web build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
