@@ -110,5 +110,5 @@ GitHub Actions(`.github/workflows/ci.yml`)가 push와 pull request마다 위 검
 
 | 대상 | 주소 |
 |---|---|
-| frontend | 배포 후 추가 |
-| backend | 배포 후 추가 |
+| frontend | https://jachwi-sunbae.netlify.app |
+| backend | https://jachwi-sunbae.duckdns.org (상태 확인: `/health`) |
