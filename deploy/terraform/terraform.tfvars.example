@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+project_id      = "your-project-id"
+billing_account = "XXXXXX-XXXXXX-XXXXXX"
+alert_email     = "you@example.com"
+api_domain      = "your-name.duckdns.org"
+# machine_type  = "c4-highcpu-8"  # c4-highcpu-16 for demo days
