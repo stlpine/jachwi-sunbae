@@ -22,8 +22,9 @@ cat >/etc/systemd/system/jachwi-update.timer <<UNIT
 Description=Check for jachwi-sunbae updates every 5 minutes
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=5min
+# On the clock (:00, :05, ...), so it fires however long ago the VM booted.
+OnCalendar=*:0/5
+Persistent=true
 
 [Install]
 WantedBy=timers.target
