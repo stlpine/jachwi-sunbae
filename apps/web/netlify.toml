@@ -1,22 +1,8 @@
-# Set the Netlify site's base directory to apps/web.
+# Set the Netlify site's base directory to apps/web. Redirects and headers live in
+# public/_redirects and public/_headers, so drag-and-drop deploys of dist get them too.
 [build]
   command = "pnpm build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "24.22.3"
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-
-# Basic hardening. No Content-Security-Policy yet: it would need testing against the
-# PWA, pdf.js, and the API's address before it can be turned on safely.
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Content-Type-Options = "nosniff"
-    X-Frame-Options = "DENY"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "geolocation=(), microphone=(), payment=()"

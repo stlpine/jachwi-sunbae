@@ -1,0 +1,7 @@
+# Basic hardening. No Content-Security-Policy yet: it would need testing against the
+# PWA, pdf.js, and the API's address before it can be turned on safely.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), payment=()
