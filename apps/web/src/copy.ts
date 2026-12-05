@@ -10,6 +10,7 @@ export const messages = {
     "처음 자취하는 내 보증금, 사인부터 이사까지 챙겨드려요.",
   ],
   uploadHint: "계약서 모든 쪽을 밝은 곳에서 찍어 주세요. PDF도 올릴 수 있어요.",
+  sampleLoaded: "가상의 이름과 숫자로 채운 예시 계약서예요. 아래 버튼을 눌러 분석해 보세요.",
   privacy: "주민번호, 연락처, 계좌번호는 가린 뒤에 읽어요.",
   tooManyPages: "한 번에 10장까지 올릴 수 있어요. 꼭 필요한 쪽만 남겨 주세요.",
   analyzing: ["계약서를 읽고 있어요.", "표준계약서와 비교하고 있어요.", "할 일을 정리하고 있어요."],
@@ -80,6 +81,7 @@ export const messages = {
 export const labels = {
   takePhoto: "사진 찍기",
   chooseFiles: "사진·PDF 고르기",
+  trySample: "예시 계약서로 해보기",
   analyze: "이 계약서 분석하기",
   removePage: "이 쪽 빼기",
   page: (n: number) => `${n}쪽`,

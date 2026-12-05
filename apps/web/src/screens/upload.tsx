@@ -4,6 +4,10 @@ import { Button } from "@/components/ui/button";
 import { labels, messages } from "@/copy";
 import { filesToPages, MAX_PAGES, type Page } from "@/lib/pages";
 
+// A standard contract filled with made-up people and numbers (SPEC 6), for anyone
+// without a contract at hand. It goes through the real analysis like any upload.
+const SAMPLE_URL = "/sample/contract.pdf";
+
 export function UploadScreen({
   error,
   onSubmit,
@@ -14,6 +18,7 @@ export function UploadScreen({
   const [pages, setPages] = useState<Page[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [sample, setSample] = useState(false);
   const camera = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -23,7 +28,10 @@ export function UploadScreen({
     setNotice(null);
     try {
       const added = await filesToPages([...list]);
-      const next = [...pages, ...added];
+      const kept = sample ? [] : pages;
+      if (sample) for (const p of pages) URL.revokeObjectURL(p.url);
+      setSample(false);
+      const next = [...kept, ...added];
       if (next.length > MAX_PAGES) {
         for (const p of next.slice(MAX_PAGES)) URL.revokeObjectURL(p.url);
         setNotice(messages.tooManyPages);
@@ -36,10 +44,31 @@ export function UploadScreen({
     }
   };
 
+  // Replaces whatever was picked, so the sample is never mixed with real pages.
+  const loadSample = async () => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch(SAMPLE_URL);
+      if (!res.ok) throw new Error(`sample: ${res.status}`);
+      const file = new File([await res.blob()], "sample.pdf", { type: "application/pdf" });
+      const loaded = await filesToPages([file]);
+      for (const p of pages) URL.revokeObjectURL(p.url);
+      setPages(loaded.slice(0, MAX_PAGES));
+      setSample(true);
+    } catch {
+      setNotice(messages.errors.network);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = (id: string) => {
     const page = pages.find((p) => p.id === id);
     if (page) URL.revokeObjectURL(page.url);
-    setPages(pages.filter((p) => p.id !== id));
+    const next = pages.filter((p) => p.id !== id);
+    setPages(next);
+    if (next.length === 0) setSample(false);
   };
 
   const message = notice ?? error;
@@ -71,6 +100,14 @@ export function UploadScreen({
             <ImagePlus /> {labels.chooseFiles}
           </Button>
         </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void loadSample()}
+          className="w-full text-center text-sm font-medium text-primary underline underline-offset-4 disabled:opacity-50"
+        >
+          {labels.trySample}
+        </button>
         <input
           ref={camera}
           type="file"
@@ -117,6 +154,9 @@ export function UploadScreen({
               </li>
             ))}
           </ol>
+        )}
+        {sample && pages.length > 0 && (
+          <p className="text-sm text-muted-foreground">{messages.sampleLoaded}</p>
         )}
         {message && (
           <p role="alert" className="rounded-lg bg-signal-red-bg p-3 text-sm text-signal-red">

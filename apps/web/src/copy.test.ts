@@ -6,6 +6,7 @@ import { BASIC_ITEMS, messages, ROOM_STEPS } from "./copy.ts";
 const sentences: [string, string][] = [
   ...messages.intro.map((s, i): [string, string] => [`intro ${i}`, s]),
   ["uploadHint", messages.uploadHint],
+  ["sampleLoaded", messages.sampleLoaded],
   ["privacy", messages.privacy],
   ["tooManyPages", messages.tooManyPages],
   ...messages.analyzing.map((s, i): [string, string] => [`analyzing ${i}`, s]),
