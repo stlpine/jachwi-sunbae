@@ -56,6 +56,11 @@ export class AnalysisPipeline {
     this.#deps = deps;
   }
 
+  // Which model answers; part of the sample cache key.
+  get model(): string {
+    return `${this.#deps.llm.provider}/${this.#deps.llm.model}`;
+  }
+
   async run(pages: readonly PageImage[]): Promise<Analysis> {
     const { ocr, redactor, llm } = this.#deps;
     const lines = await ocr.recognize(pages);

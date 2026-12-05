@@ -52,6 +52,23 @@ describe("POST /analyses", () => {
     expect(stored).toMatchObject({ confirmed: null, done: {} });
   });
 
+  it("reuses the sample contract's result, and only for ?sample=1", async () => {
+    let calls = 0;
+    const app = appWith((req) => {
+      calls += 1;
+      return demoResponder(req);
+    });
+    const post = (url: string) =>
+      app.inject({ method: "POST", url, ...form([{ type: "image/jpeg" }]) });
+    expect((await post("/analyses?sample=1")).statusCode).toBe(200);
+    const first = calls;
+    const again = await post("/analyses?sample=1");
+    expect(again.statusCode).toBe(200);
+    expect(calls).toBe(first);
+    await post("/analyses");
+    expect(calls).toBeGreaterThan(first);
+  });
+
   it("needs a device token", async () => {
     const { payload, headers } = form([{ type: "image/jpeg" }]);
     const res = await appWith().inject({

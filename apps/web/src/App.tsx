@@ -43,9 +43,12 @@ export function App() {
     });
   }, []);
 
-  const submit = async (pages: Page[]) => {
+  const submit = async (pages: Page[], sample: boolean) => {
     setStep({ name: "analyzing" });
-    const result = await analyze(pages.map((p) => p.blob));
+    const result = await analyze(
+      pages.map((p) => p.blob),
+      sample,
+    );
     // Kept on this device for "사진에서 보기"; the server doesn't keep them.
     if (result.ok) {
       savePages(
@@ -80,7 +83,9 @@ export function App() {
         </main>
       );
     case "upload":
-      return <UploadScreen error={step.error} onSubmit={(pages) => void submit(pages)} />;
+      return (
+        <UploadScreen error={step.error} onSubmit={(pages, sample) => void submit(pages, sample)} />
+      );
     case "analyzing":
       return <AnalyzingScreen />;
     case "confirm":

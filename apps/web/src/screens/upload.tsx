@@ -5,15 +5,16 @@ import { labels, messages } from "@/copy";
 import { filesToPages, MAX_PAGES, type Page } from "@/lib/pages";
 
 // A standard contract filled with made-up people and numbers (SPEC 6), for anyone
-// without a contract at hand. It goes through the real analysis like any upload.
-const SAMPLE_URL = "/sample/contract.pdf";
+// without a contract at hand. Its pages are fixed images (scripts/render-sample.sh),
+// sent as they are so the server can reuse their result.
+const SAMPLE_DIR = "/sample";
 
 export function UploadScreen({
   error,
   onSubmit,
 }: {
   error: string | null;
-  onSubmit: (pages: Page[]) => void;
+  onSubmit: (pages: Page[], sample: boolean) => void;
 }) {
   const [pages, setPages] = useState<Page[]>([]);
   const [busy, setBusy] = useState(false);
@@ -49,12 +50,19 @@ export function UploadScreen({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await fetch(SAMPLE_URL);
-      if (!res.ok) throw new Error(`sample: ${res.status}`);
-      const file = new File([await res.blob()], "sample.pdf", { type: "application/pdf" });
-      const loaded = await filesToPages([file]);
+      const list = await fetch(`${SAMPLE_DIR}/pages.json`);
+      if (!list.ok) throw new Error(`sample: ${list.status}`);
+      const { pages: names } = (await list.json()) as { pages: string[] };
+      const loaded: Page[] = await Promise.all(
+        names.slice(0, MAX_PAGES).map(async (name) => {
+          const res = await fetch(`${SAMPLE_DIR}/${name}`);
+          if (!res.ok) throw new Error(`sample: ${res.status}`);
+          const blob = await res.blob();
+          return { id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob) };
+        }),
+      );
       for (const p of pages) URL.revokeObjectURL(p.url);
-      setPages(loaded.slice(0, MAX_PAGES));
+      setPages(loaded);
       setSample(true);
     } catch {
       setNotice(messages.errors.network);
@@ -171,7 +179,7 @@ export function UploadScreen({
           size="lg"
           className="h-14 w-full text-base"
           disabled={pages.length === 0 || busy}
-          onClick={() => onSubmit(pages)}
+          onClick={() => onSubmit(pages, sample)}
         >
           {labels.analyze}
         </Button>

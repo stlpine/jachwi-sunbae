@@ -25,14 +25,15 @@ export type AnalyzeResult =
 // Longer than the server's worst case, so a stuck request ends with a message.
 const ANALYZE_TIMEOUT_MS = 5 * 60_000;
 
-export async function analyze(pages: readonly Blob[]): Promise<AnalyzeResult> {
+// sample: the sample contract's fixed pages, whose result the server reuses.
+export async function analyze(pages: readonly Blob[], sample = false): Promise<AnalyzeResult> {
   const form = new FormData();
   pages.forEach((blob, i) => {
     form.append("pages", blob, `page-${i + 1}.jpg`);
   });
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/analyses`, {
+    res = await fetch(`${API_URL}/analyses${sample ? "?sample=1" : ""}`, {
       method: "POST",
       body: form,
       headers: auth,

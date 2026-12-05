@@ -10,6 +10,7 @@ const sentences: [string, string][] = [
   ["privacy", messages.privacy],
   ["tooManyPages", messages.tooManyPages],
   ...messages.analyzing.map((s, i): [string, string] => [`analyzing ${i}`, s]),
+  ...messages.waitTips.map((s, i): [string, string] => [`waitTip ${i}`, s]),
   ["confirmIntro", messages.confirmIntro],
   ["mismatch", messages.mismatch],
   ["standardDiff 0", messages.standardDiff(0)],

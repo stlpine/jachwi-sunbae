@@ -14,6 +14,15 @@ export const messages = {
   privacy: "주민번호, 연락처, 계좌번호는 가린 뒤에 읽어요.",
   tooManyPages: "한 번에 10장까지 올릴 수 있어요. 꼭 필요한 쪽만 남겨 주세요.",
   analyzing: ["계약서를 읽고 있어요.", "표준계약서와 비교하고 있어요.", "할 일을 정리하고 있어요."],
+  // Shown one by one while the analysis runs (SPEC 6). Each restates a checklist item.
+  waitTips: [
+    "잔금을 내기 직전에 등기부를 한 번 더 보세요. 인터넷등기소에서 바로 볼 수 있어요.",
+    "전입신고와 확정일자는 잔금 날 바로 받아 두세요. 정부24에서 온라인으로도 할 수 있어요.",
+    "특약은 서명하기 전에 바꿔 달라고 말할 수 있어요. 궁금한 문장은 미리 적어 두세요.",
+    "입주하는 날 방 사진을 찍어 두세요. 나갈 때 원래 있던 흠집이라는 기록이 남아요.",
+    "이사하는 날 전기, 가스, 수도 계량기 숫자를 찍어 두세요. 이전 세입자 요금을 내지 않게 돼요.",
+    "입주하면 도어락 비밀번호를 바꾸고 열쇠 개수를 적어 두세요.",
+  ],
   confirmIntro: "계약서에서 읽은 내용이에요. 다른 곳이 있으면 고쳐 주세요.",
   mismatch: "사진과 글자를 다르게 읽었어요. 계약서를 보고 맞는 쪽을 골라 주세요.",
   standardDiff: (n: number) =>
@@ -83,6 +92,7 @@ export const labels = {
   takePhoto: "사진 찍기",
   chooseFiles: "사진·PDF 고르기",
   trySample: "예시 계약서로 해보기",
+  waitTipTitle: "알아 두면 좋아요",
   analyze: "이 계약서 분석하기",
   removePage: "이 쪽 빼기",
   page: (n: number) => `${n}쪽`,

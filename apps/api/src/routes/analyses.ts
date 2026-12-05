@@ -2,6 +2,7 @@ import multipart from "@fastify/multipart";
 import type { AnalysisErrorCode } from "@jachwi/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AnalysisPipeline } from "../analysis/pipeline.ts";
+import { SampleCache } from "../analysis/sample-cache.ts";
 import { LlmError } from "../llm/index.ts";
 import type { PageImage } from "../ocr/engine.ts";
 import type { Guard, Refusal } from "../security/guard.ts";
@@ -10,7 +11,8 @@ import type { Store } from "../store/store.ts";
 import { requireDevice } from "./device.ts";
 
 // POST /analyses: multipart form with one "pages" file per contract page. PDFs are
-// turned into page images in the browser first (SPEC 7.1).
+// turned into page images in the browser first (SPEC 7.1). ?sample=1 marks the sample
+// contract's fixed pages, whose result is reused.
 
 export const MAX_PAGES = 10;
 export const MAX_PAGE_BYTES = 10 * 1024 * 1024;
@@ -24,6 +26,7 @@ export const REFUSAL_STATUS: Record<Refusal, number> = {
 };
 
 export function analysisRoutes(pipeline: AnalysisPipeline, store: Store, guard: Guard) {
+  const samples = new SampleCache();
   return async (app: FastifyInstance) => {
     await app.register(multipart, {
       limits: { files: MAX_PAGES, fileSize: MAX_PAGE_BYTES, fields: 0 },
@@ -39,7 +42,8 @@ export function analysisRoutes(pipeline: AnalysisPipeline, store: Store, guard: 
         return fail(REFUSAL_STATUS[admission.code], admission.code as AnalysisErrorCode);
       }
       try {
-        return await analyze(req, fail, device);
+        const sample = (req.query as { sample?: string } | undefined)?.sample === "1";
+        return await analyze(req, fail, device, sample);
       } finally {
         admission.release();
       }
@@ -49,6 +53,7 @@ export function analysisRoutes(pipeline: AnalysisPipeline, store: Store, guard: 
       req: FastifyRequest,
       fail: (status: number, error: AnalysisErrorCode) => FastifyReply,
       device: string,
+      sample: boolean,
     ) {
       const pages: PageImage[] = [];
       try {
@@ -72,7 +77,11 @@ export function analysisRoutes(pipeline: AnalysisPipeline, store: Store, guard: 
       if (pages.length === 0) return fail(400, "no_pages");
 
       try {
-        return store.addAnalysis(device, await pipeline.run(pages));
+        const run = () => pipeline.run(pages);
+        const analysis = sample
+          ? await samples.get(SampleCache.key(pages, pipeline.model), run)
+          : await run();
+        return store.addAnalysis(device, analysis);
       } catch (err) {
         req.log.error({ err }, "analysis failed");
         if (err instanceof LlmError && err.code === "rate_limited") return fail(503, "llm_busy");
