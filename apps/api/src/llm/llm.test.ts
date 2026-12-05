@@ -74,9 +74,9 @@ describe("Llm", () => {
 });
 
 describe("createLlm", () => {
-  it("defaults to Claude", () => {
-    const llm = createLlm({ ANTHROPIC_API_KEY: "k" });
-    expect([llm.provider, llm.model]).toEqual(["claude", "claude-opus-5-5"]);
+  it("defaults to Gemini", () => {
+    const llm = createLlm({ GEMINI_API_KEY: "k" });
+    expect([llm.provider, llm.model]).toEqual(["gemini", "gemini-3.8-flash"]);
   });
 
   it("selects the provider and model from env", () => {
@@ -184,7 +184,7 @@ describe("GeminiAdapter", () => {
     const client = { models: { generateContent } } as unknown as GoogleGenAI;
     const { text, usage } = await new GeminiAdapter(client).completeJson(jsonReq);
     expect(text).toBe("{}");
-    expect(usage).toMatchObject({ model: "gemini-2.5-pro", inputTokens: 100, outputTokens: 50 });
+    expect(usage).toMatchObject({ model: "gemini-3.8-flash", inputTokens: 100, outputTokens: 50 });
     expect(generateContent.mock.calls[0]?.[0]).toMatchObject({
       contents: [
         {

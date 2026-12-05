@@ -10,7 +10,7 @@ import {
   withLlmErrors,
 } from "../types.ts";
 
-export const GEMINI_DEFAULT_MODEL = "gemini-2.5-pro";
+export const GEMINI_DEFAULT_MODEL = "gemini-3.8-flash";
 
 function toPart(part: LlmPart): Part {
   if (part.type === "text") return { text: part.text };

@@ -24,10 +24,10 @@ function isProvider(value: string): value is LlmProvider {
   return (LLM_PROVIDERS as readonly string[]).includes(value);
 }
 
-// LLM_PROVIDER picks the adapter; LLM_MODEL overrides that adapter's default model.
+// LLM_PROVIDER picks the adapter (gemini when unset); LLM_MODEL overrides its default model.
 // onUsage receives one record per billed call. LLM_PROVIDER=fake needs a responder.
 export function createLlm(env: Env = process.env, onUsage?: UsageSink, fake?: FakeResponder): Llm {
-  const provider = env.LLM_PROVIDER?.trim() || "claude";
+  const provider = env.LLM_PROVIDER?.trim() || "gemini";
   if (!isProvider(provider)) {
     throw new Error(`LLM_PROVIDER must be one of ${LLM_PROVIDERS.join(", ")}; got "${provider}"`);
   }

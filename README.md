@@ -81,7 +81,7 @@ pnpm dev
 
 실제 계약서 사진을 읽으려면 LLM API 키와 OCR 서버가 함께 필요합니다. OCR 서버가 사진에서 주민등록번호, 연락처, 계좌번호, 서명란을 가린 뒤에만 사진이 LLM으로 나갑니다. OCR 서버 없이 실제 LLM을 설정하면 분석 기능이 꺼집니다.
 
-1. `apps/api/.env`에서 `LLM_PROVIDER`를 `claude`, `openai`, `gemini` 중 하나로 바꾸고 그 키(`ANTHROPIC_API_KEY` 등)를 넣습니다.
+1. `apps/api/.env`에서 `LLM_PROVIDER`를 `gemini`(비워 두면 기본), `openai`, `claude` 중 하나로 바꾸고 그 키(`GEMINI_API_KEY` 등)를 넣습니다.
 2. 실행 방법에 따라:
    - **A (Docker):** 그대로 `docker compose -f deploy/compose.local.yaml up --build`. OCR 서버는 함께 뜹니다.
    - **B (개발 모드):** 다른 터미널에서 `pnpm ocr`로 OCR 서버를 띄우고 (Docker 필요), `apps/api/.env`의 `OCR_URL=http://127.0.0.1:8000` 줄의 주석을 풀고 `pnpm dev`를 다시 실행합니다.
