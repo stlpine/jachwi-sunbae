@@ -13,6 +13,7 @@ export type Limits = {
   photosPerAnalysis: number;
   photosPerIp: number;
   defectsPerAnalysis: number;
+  requestsPerMinute: number;
 };
 
 export const DEFAULT_LIMITS: Limits = {
@@ -24,6 +25,7 @@ export const DEFAULT_LIMITS: Limits = {
   photosPerAnalysis: 60,
   photosPerIp: 300,
   defectsPerAnalysis: 100,
+  requestsPerMinute: 120,
 };
 
 const ENV_NAMES: Record<keyof Limits, string> = {
@@ -35,6 +37,7 @@ const ENV_NAMES: Record<keyof Limits, string> = {
   photosPerAnalysis: "LIMIT_PHOTOS_PER_ANALYSIS",
   photosPerIp: "LIMIT_PHOTOS_PER_IP",
   defectsPerAnalysis: "LIMIT_DEFECTS_PER_ANALYSIS",
+  requestsPerMinute: "LIMIT_REQUESTS_PER_MINUTE",
 };
 
 export function limitsFromEnv(env: Record<string, string | undefined>): Limits {

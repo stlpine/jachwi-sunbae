@@ -13,6 +13,11 @@ services:
       OCR_URL: http://ocr:8000
       # Caddy is the only hop in front; the client address comes from it.
       TRUST_PROXY: "1"
+      # Sized for an 8-vCPU server and a classroom sharing one Wi-Fi address. These
+      # override apps/api/.env; change them in deploy/.env.
+      LIMIT_CONCURRENT_ANALYSES: ${LIMIT_CONCURRENT_ANALYSES:-6}
+      LIMIT_ANALYSES_PER_IP: ${LIMIT_ANALYSES_PER_IP:-60}
+      LIMIT_REQUESTS_PER_MINUTE: ${LIMIT_REQUESTS_PER_MINUTE:-600}
     volumes:
       - api-data:/data
     # A ceiling, not a reservation; holds up to ten uploaded pages per request.

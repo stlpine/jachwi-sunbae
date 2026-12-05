@@ -26,11 +26,11 @@ export function buildApp({ corsOrigin, store, guard, pipeline, proxyHops = 0 }: 
     trustProxy: (_address: string, hop: number) => hop < proxyHops,
   });
   const limits = guard ?? new Guard(store);
-  const rate = new RequestRate();
+  const rate = new RequestRate(limits.limits.requestsPerMinute);
 
   app.addHook("onRequest", async (req, reply) => {
     if (req.url === "/health") return;
-    if (!rate.allow(req.ip)) return reply.code(429).send({ error: "rate_limited" });
+    if (!rate.allow(req.ip)) return reply.code(429).send({ error: "too_fast" });
   });
   // Clients get a code, never an internal message; the details go to the log.
   app.setErrorHandler((err: FastifyError, req, reply) => {

@@ -92,6 +92,7 @@ export const AnalysisErrorCode = z.enum([
   "llm_unavailable", // our side: key, credit, or model problem
   "llm_busy", // the provider, or our own concurrency cap; try again shortly
   "rate_limited", // this device or network used its analyses for today
+  "too_fast", // this network sent too many requests in the last minute
   "daily_limit", // the service-wide daily count or LLM budget is spent
   "analysis_failed",
 ]);

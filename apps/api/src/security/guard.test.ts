@@ -85,6 +85,7 @@ describe("limitsFromEnv", () => {
   it("reads overrides and refuses nonsense", () => {
     expect(limitsFromEnv({ LIMIT_DAILY_BUDGET_USD: "2.5" }).dailyBudgetUsd).toBe(2.5);
     expect(limitsFromEnv({}).analysesPerDevice).toBe(5);
+    expect(limitsFromEnv({ LIMIT_REQUESTS_PER_MINUTE: "600" }).requestsPerMinute).toBe(600);
     expect(() => limitsFromEnv({ LIMIT_ANALYSES_PER_IP: "lots" })).toThrow(/LIMIT_ANALYSES_PER_IP/);
   });
 });

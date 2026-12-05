@@ -134,6 +134,15 @@ describe("POST /analyses limits", () => {
     expect(res.json()).toEqual({ error: "rate_limited" });
   });
 
+  // Not the daily message: a classroom on one Wi-Fi address can trip this for a minute.
+  it("answers too_fast past the per-minute request limit", async () => {
+    const app = limitedApp({ requestsPerMinute: 1 });
+    await post(app);
+    const res = await post(app, { authorization: `Bearer ${"E".repeat(22)}` });
+    expect(res.statusCode).toBe(429);
+    expect(res.json()).toEqual({ error: "too_fast" });
+  });
+
   it("refuses everyone once the service's daily limit is reached", async () => {
     const app = limitedApp({ analysesPerDay: 1 });
     await post(app);
