@@ -20,7 +20,9 @@ main() {
 
   before=$(state)
   $git pull -q --ff-only
-  $compose pull -q
+  # Our images only: Docker Hub limits anonymous pulls to about 10 an hour per IP, so
+  # Caddy is updated by hand: $compose pull caddy && $compose up -d
+  $compose pull -q api ocr
   running=$($compose ps -q --status running | wc -l)
   services=$($compose config --services | wc -l)
   if [ "$(state)" = "$before" ] && [ "$running" -eq "$services" ]; then
