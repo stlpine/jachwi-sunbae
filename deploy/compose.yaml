@@ -1,4 +1,4 @@
-# Images come from GitHub Actions (.github/workflows/ci.yml), built for arm64:
+# Images come from GitHub Actions (.github/workflows/ci.yml), built for amd64 and arm64:
 #   docker compose -f deploy/compose.yaml pull && docker compose -f deploy/compose.yaml up -d
 # IMAGE_TAG=sha-<commit> in deploy/.env pins (or rolls back to) one build. The build
 # sections stay as a fallback: `up -d --build` builds on the server instead.
@@ -31,9 +31,8 @@ services:
     # It decodes images strangers upload. OCR_RUNTIME=runsc in deploy/.env runs it
     # under gVisor, a sandboxed kernel; install runsc on the server first.
     runtime: ${OCR_RUNTIME:-runc}
-    # Capped so a flood of uploads leaves a core for everything else on the server
-    # (on a 4-core A1: the VPN and other projects). Threads must match the cap: more
-    # threads than allowed CPUs made OCR many times slower in tests.
+    # Capped so a flood of uploads leaves CPU for the api and Caddy. Threads must match
+    # the cap: more threads than allowed CPUs made OCR many times slower in tests.
     cpus: ${OCR_CPUS:-3}
     # A ceiling against runaway use, not a reservation. Measured peak: ~450 MB.
     mem_limit: ${OCR_MEMORY:-4g}

@@ -104,7 +104,7 @@ GitHub Actions(`.github/workflows/ci.yml`)가 push와 pull request마다 위 검
 | 대상 | 방법 |
 |---|---|
 | frontend | Netlify. 사이트의 base directory를 `apps/web`으로 두면 `apps/web/netlify.toml`대로 `pnpm build` 후 `dist`를 올립니다. 환경 변수 `VITE_API_URL`에 backend 주소를 넣습니다 |
-| backend | Oracle Cloud ARM 서버에서 `deploy/compose.yaml` (api + OCR + Caddy). 이미지는 GitHub Actions가 `main`에 push할 때마다 테스트를 통과하면 arm64로 빌드해 GHCR에 올리므로 서버에서는 빌드하지 않습니다. `apps/api/.env`를 채우고 `deploy/.env.example`을 `deploy/.env`로 복사해 `API_DOMAIN`을 고친 뒤 `docker compose -f deploy/compose.yaml pull && docker compose -f deploy/compose.yaml up -d`. Caddy가 HTTPS 인증서를 자동으로 받습니다. 업로드된 사진을 처리하는 OCR 컨테이너는 기본으로 gVisor 샌드박스에서 돌아가므로 (`OCR_RUNTIME=runsc`) 서버에 gVisor를 먼저 설치합니다. 설치하지 않으려면 그 줄을 주석 처리합니다 |
+| backend | Google Cloud 서울 리전 VM(Compute Engine)에서 `deploy/compose.yaml` (api + OCR + Caddy). 이미지는 GitHub Actions가 `main`에 push할 때마다 테스트를 통과하면 amd64와 arm64로 빌드해 GHCR에 올리므로 서버에서는 빌드하지 않습니다. `apps/api/.env`를 채우고 `deploy/.env.example`을 `deploy/.env`로 복사해 `API_DOMAIN`을 고친 뒤 `docker compose -f deploy/compose.yaml pull && docker compose -f deploy/compose.yaml up -d`. Caddy가 HTTPS 인증서를 자동으로 받습니다. 업로드된 사진을 처리하는 OCR 컨테이너는 기본으로 gVisor 샌드박스에서 돌아가므로 (`OCR_RUNTIME=runsc`) 서버에 gVisor를 먼저 설치합니다. 설치하지 않으려면 그 줄을 주석 처리합니다 |
 
 ## 배포 주소
 

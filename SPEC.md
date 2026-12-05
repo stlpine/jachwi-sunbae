@@ -281,7 +281,7 @@
 ```
 [PWA (Netlify)]  React, TypeScript, Vite, Tailwind CSS, shadcn/ui, vite-plugin-pwa
       |  HTTPS
-[API 서버 (Oracle Cloud ARM, Docker Compose)]
+[API 서버 (Google Cloud 서울 리전 VM, Docker Compose)]
       ├─ Caddy: HTTPS 인증서 자동 발급
       ├─ Fastify (Node.js, TypeScript)
       ├─ RapidOCR: 글자 위치 찾기 → 개인정보 가리기, 출처 문장 위치
@@ -295,13 +295,15 @@
 | 프론트엔드 | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, vite-plugin-pwa | 정적 PWA. 카메라는 브라우저 기본 기능, PDF는 pdf.js로 이미지 변환. 글꼴은 Pretendard를 직접 올린다 |
 | 프론트 배포 | Netlify | 이미 계정이 있다(페이크 도어). 주소에 개인 정보가 드러나지 않는다 |
 | 백엔드 | Node.js + Fastify | 팀이 익숙하다. CORS 플러그인, 스키마 검증 |
-| 서버 | 직접 운영하는 Oracle Cloud Ampere(ARM) 인스턴스 | 가입 없이 쓸 수 있고 항상 켜져 있다 |
+| 서버 | 직접 운영하는 Google Cloud Compute Engine VM (서울 리전) | 개인 서비스와 분리된 전용 서버. 이미 있는 크레딧으로 쓸 수 있다 |
 | DB | SQLite | 서버 한 대, 사용자 규모가 작다. 파일 하나라 백업이 쉽다 |
 | HTTPS | Caddy + 무료 도메인 | 브라우저 보안 기능(카메라, PWA)에 HTTPS가 필요하다 |
-| OCR | RapidOCR (PaddleOCR 모델, ONNX Runtime) | 오픈소스, ARM CPU에서 동작. LLM에 보내기 전에 개인정보를 가리기 위해 필요 |
+| OCR | RapidOCR (PaddleOCR 모델, ONNX Runtime) | 오픈소스, GPU 없이 CPU에서 동작. LLM에 보내기 전에 개인정보를 가리기 위해 필요 |
 | 계약서 분석 | 멀티모달 LLM API (이미지 입력 지원 필수, 제공사 미정: Claude, Gemini, OpenAI 중) | 손글씨 특약까지 읽고 조항을 나눈다 |
 | 검증·테스트 | JSON 스키마 강제 출력, Zod, Vitest | LLM 출력과 직접 만든 규칙 코드를 자동 검사 |
 | 개발 도구 | pnpm 워크스페이스, Biome(린트·포맷), .node-version과 mise(Node 버전 고정), corepack(package.json의 packageManager로 pnpm 버전 고정) | 화면, 서버, 공용 스키마를 한 저장소에서 같은 버전으로 관리 |
+
+서버는 처음에 팀원이 개인적으로 운영하던 Oracle Cloud ARM 인스턴스를 검토했다. 무료이고 이미 켜져 있었지만, 개인 VPN과 다른 개인 프로젝트가 함께 돌고 있었다. 낯선 사람이 사진을 올리는 공개 서버를 같은 곳에 두면, 문제가 생겼을 때 피해가 개인 서비스까지 번질 수 있다. 또 코어당 성능이 낮은 ARM 코어라 OCR이 더 오래 걸릴 것으로 예상됐고, 리전도 미국이었다. 그래서 팀원이 가진 Google Cloud 크레딧으로 서울 리전에 전용 VM을 따로 두기로 했다. 크레딧이 끝나기 전에 수업 일정에 맞춰 내린다.
 
 외부 API는 멀티모달 LLM API 하나만 쓴다. 새 외부 서비스를 넣기 전에 서버나 브라우저에서 해결할 수 있는지 먼저 본다. Google Colab은 서버로 쓰지 않는다 (세션이 끝나면 데이터가 사라진다).
 
