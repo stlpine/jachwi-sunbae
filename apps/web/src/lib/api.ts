@@ -20,7 +20,10 @@ const auth = { authorization: `Bearer ${DEVICE_TOKEN}` };
 
 export type AnalyzeResult =
   | { ok: true; record: StoredAnalysis }
-  | { ok: false; error: AnalysisErrorCode | "network" };
+  | { ok: false; error: AnalysisErrorCode | "network" | "timeout" };
+
+// Longer than the server's worst case, so a stuck request ends with a message.
+const ANALYZE_TIMEOUT_MS = 5 * 60_000;
 
 export async function analyze(pages: readonly Blob[]): Promise<AnalyzeResult> {
   const form = new FormData();
@@ -29,9 +32,15 @@ export async function analyze(pages: readonly Blob[]): Promise<AnalyzeResult> {
   });
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/analyses`, { method: "POST", body: form, headers: auth });
-  } catch {
-    return { ok: false, error: "network" };
+    res = await fetch(`${API_URL}/analyses`, {
+      method: "POST",
+      body: form,
+      headers: auth,
+      signal: AbortSignal.timeout(ANALYZE_TIMEOUT_MS),
+    });
+  } catch (err) {
+    const timedOut = err instanceof DOMException && err.name === "TimeoutError";
+    return { ok: false, error: timedOut ? "timeout" : "network" };
   }
   const body: unknown = await res.json().catch(() => null);
   if (res.ok) {

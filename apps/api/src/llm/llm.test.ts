@@ -175,6 +175,16 @@ describe("OpenAIAdapter", () => {
 });
 
 describe("GeminiAdapter", () => {
+  it("treats a client-side timeout as unavailable", async () => {
+    const timeout = Object.assign(new Error("timed out"), { name: "TimeoutError" });
+    const client = {
+      models: { generateContent: vi.fn().mockRejectedValue(timeout) },
+    } as unknown as GoogleGenAI;
+    await expect(new GeminiAdapter(client).completeJson(jsonReq)).rejects.toMatchObject({
+      code: "unavailable",
+    });
+  });
+
   it("maps parts and reads text", async () => {
     const generateContent = vi.fn().mockResolvedValue({
       candidates: [{ finishReason: "STOP" }],
@@ -194,7 +204,11 @@ describe("GeminiAdapter", () => {
           ],
         },
       ],
-      config: { systemInstruction: "sys", responseJsonSchema: { type: "object" } },
+      config: {
+        systemInstruction: "sys",
+        responseJsonSchema: { type: "object" },
+        thinkingConfig: { thinkingLevel: "LOW" },
+      },
     });
   });
 });

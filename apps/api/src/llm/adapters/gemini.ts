@@ -1,4 +1,10 @@
-import { ApiError, type GenerateContentResponse, type GoogleGenAI, type Part } from "@google/genai";
+import {
+  ApiError,
+  type GenerateContentResponse,
+  type GoogleGenAI,
+  type Part,
+  ThinkingLevel,
+} from "@google/genai";
 import {
   type JsonCompletionRequest,
   type LlmAdapter,
@@ -20,6 +26,9 @@ function toPart(part: LlmPart): Part {
 // Gemini returns 429 for both per-minute limits and a used-up quota, with no
 // separate code, so an empty balance shows up as "rate_limited" here.
 function classify(err: unknown): LlmErrorCode | null {
+  if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+    return "unavailable";
+  }
   if (!(err instanceof ApiError)) return null;
   switch (err.status) {
     case 400:
@@ -55,6 +64,9 @@ export class GeminiAdapter implements LlmAdapter {
           systemInstruction: req.system,
           responseMimeType: "application/json",
           responseJsonSchema: req.jsonSchema,
+          // The default level thought for 100 s and ~17k tokens on one checklist call;
+          // reading and rewording a contract doesn't need it.
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         },
       }),
     );

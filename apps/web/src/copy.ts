@@ -74,8 +74,9 @@ export const messages = {
     daily_limit: "오늘 준비한 분석이 모두 끝났어요. 내일 다시 시도해 주세요.",
     analysis_failed: "계약서를 읽다가 문제가 생겼어요. 다시 한 번 올려 주세요.",
     network: "인터넷 연결을 확인하고 다시 시도해 주세요.",
+    timeout: "분석이 너무 오래 걸렸어요. 잠시 뒤에 다시 시도해 주세요.",
     unreadable_file: "파일을 열지 못했어요. 사진으로 찍어서 올려 주세요.",
-  } satisfies Record<AnalysisErrorCode | "network" | "unreadable_file", string>,
+  } satisfies Record<AnalysisErrorCode | "network" | "timeout" | "unreadable_file", string>,
 };
 
 export const labels = {

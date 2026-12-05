@@ -24,6 +24,9 @@ function isProvider(value: string): value is LlmProvider {
   return (LLM_PROVIDERS as readonly string[]).includes(value);
 }
 
+// Per call. An analysis makes up to three calls; the browser gives up after five minutes.
+const LLM_TIMEOUT_MS = 90_000;
+
 // LLM_PROVIDER picks the adapter (gemini when unset); LLM_MODEL overrides its default model.
 // onUsage receives one record per billed call. LLM_PROVIDER=fake needs a responder.
 export function createLlm(env: Env = process.env, onUsage?: UsageSink, fake?: FakeResponder): Llm {
@@ -37,16 +40,22 @@ export function createLlm(env: Env = process.env, onUsage?: UsageSink, fake?: Fa
   switch (provider) {
     case "claude":
       adapter = new ClaudeAdapter(
-        new Anthropic({ apiKey: requireKey(env, "ANTHROPIC_API_KEY") }),
+        new Anthropic({ apiKey: requireKey(env, "ANTHROPIC_API_KEY"), timeout: LLM_TIMEOUT_MS }),
         model,
       );
       break;
     case "openai":
-      adapter = new OpenAIAdapter(new OpenAI({ apiKey: requireKey(env, "OPENAI_API_KEY") }), model);
+      adapter = new OpenAIAdapter(
+        new OpenAI({ apiKey: requireKey(env, "OPENAI_API_KEY"), timeout: LLM_TIMEOUT_MS }),
+        model,
+      );
       break;
     case "gemini":
       adapter = new GeminiAdapter(
-        new GoogleGenAI({ apiKey: requireKey(env, "GEMINI_API_KEY") }),
+        new GoogleGenAI({
+          apiKey: requireKey(env, "GEMINI_API_KEY"),
+          httpOptions: { timeout: LLM_TIMEOUT_MS },
+        }),
         model,
       );
       break;
