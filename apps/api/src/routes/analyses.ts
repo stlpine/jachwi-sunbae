@@ -1,7 +1,7 @@
 import multipart from "@fastify/multipart";
 import type { AnalysisErrorCode } from "@jachwi/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { AnalysisPipeline } from "../analysis/pipeline.ts";
+import type { AnalysisPipeline, StageTimes } from "../analysis/pipeline.ts";
 import { SampleCache } from "../analysis/sample-cache.ts";
 import { LlmError } from "../llm/index.ts";
 import type { PageImage } from "../ocr/engine.ts";
@@ -77,10 +77,27 @@ export function analysisRoutes(pipeline: AnalysisPipeline, store: Store, guard: 
       if (pages.length === 0) return fail(400, "no_pages");
 
       try {
-        const run = () => pipeline.run(pages);
+        const started = performance.now();
+        const stages: StageTimes = {};
+        let cached = sample;
+        const run = () => {
+          cached = false;
+          return pipeline.run(pages, stages);
+        };
         const analysis = sample
           ? await samples.get(SampleCache.key(pages, pipeline.model), run)
           : await run();
+        req.log.info(
+          {
+            timing: {
+              ...stages,
+              totalMs: Math.round(performance.now() - started),
+              pages: pages.length,
+              cached,
+            },
+          },
+          "analysis timing",
+        );
         return store.addAnalysis(device, analysis);
       } catch (err) {
         req.log.error({ err }, "analysis failed");

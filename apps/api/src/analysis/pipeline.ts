@@ -45,6 +45,9 @@ import { ContractReading, ItemDetails, ItemRewrites, SCHEMA_NAMES } from "./sche
 
 export type PipelineDeps = { ocr: OcrEngine; redactor: Redactor; llm: Llm };
 
+// Wall time per step of one analysis; itemsMs covers the details call and any rewrite.
+export type StageTimes = Partial<Record<"ocrMs" | "maskMs" | "readingMs" | "itemsMs", number>>;
+
 export class AnalysisPipeline {
   readonly #deps: PipelineDeps;
 
@@ -61,25 +64,38 @@ export class AnalysisPipeline {
     return `${this.#deps.llm.provider}/${this.#deps.llm.model}`;
   }
 
-  async run(pages: readonly PageImage[]): Promise<Analysis> {
+  // stages, if given, receives how long each step took in milliseconds.
+  async run(pages: readonly PageImage[], stages: StageTimes = {}): Promise<Analysis> {
     const { ocr, redactor, llm } = this.#deps;
-    const lines = await ocr.recognize(pages);
+    const timed = async <T>(stage: keyof StageTimes, fn: () => Promise<T>): Promise<T> => {
+      const started = performance.now();
+      try {
+        return await fn();
+      } finally {
+        stages[stage] = Math.round(performance.now() - started);
+      }
+    };
+    const lines = await timed("ocrMs", () => ocr.recognize(pages));
     const doc = new OcrDocument(lines);
     // With nothing read there is nothing to find personal data in; don't send the pages.
     if (redactor.redacts && lines.length === 0) throw new Error("OCR found no text");
-    const masked = await redactor.redact(pages, maskRegions(lines, findPii(lines)));
+    const masked = await timed("maskMs", () =>
+      redactor.redact(pages, maskRegions(lines, findPii(lines))),
+    );
     const imageParts: LlmPart[] = masked.map((p) => ({
       type: "image",
       mediaType: p.mediaType,
       base64: p.base64,
     }));
 
-    const reading = await llm.generate({
-      system: readingPrompt(),
-      parts: [...imageParts, { type: "text", text: "Read this contract." }],
-      schemaName: SCHEMA_NAMES.reading,
-      schema: ContractReading,
-    });
+    const reading = await timed("readingMs", () =>
+      llm.generate({
+        system: readingPrompt(),
+        parts: [...imageParts, { type: "text", text: "Read this contract." }],
+        schemaName: SCHEMA_NAMES.reading,
+        schema: ContractReading,
+      }),
+    );
     const values = Object.fromEntries(reading.values.map((v) => [v.blankId, v.value]));
     const diff = compareToStandard(reading.clauses);
 
@@ -89,7 +105,7 @@ export class AnalysisPipeline {
     const focus = reading.clauses.filter(
       (c) => !diff.standardBased || statusById.get(c.id) !== "unchanged",
     );
-    const clauseItems = await this.#clauseItems(focus, doc);
+    const clauseItems = await timed("itemsMs", () => this.#clauseItems(focus, doc));
 
     const types = new Set<ClauseType>(
       reading.clauses.flatMap((c) => [c.type, ...keywordTypes(c.text)]),

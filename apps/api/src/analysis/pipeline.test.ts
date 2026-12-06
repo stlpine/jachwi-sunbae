@@ -69,6 +69,14 @@ describe("AnalysisPipeline", () => {
     expect(result.items.some((i) => i.id.startsWith("extra-2:"))).toBe(false);
   });
 
+  it("reports how long each stage took", async () => {
+    const { pipeline } = pipelineWith();
+    const stages = {};
+    await pipeline.run(PAGES, stages);
+    expect(Object.keys(stages).sort()).toEqual(["itemsMs", "maskMs", "ocrMs", "readingMs"]);
+    expect(Object.values(stages).every((ms) => typeof ms === "number" && ms >= 0)).toBe(true);
+  });
+
   it("orders items by stage, then by signal", async () => {
     const { items } = await pipelineWith().pipeline.run(PAGES);
     const stage = { before_signing: 0, balance_day: 1, move_in_day: 2 };
