@@ -14,6 +14,8 @@ describe("findPii", () => {
         "전화 010-1234-5678",
         "연락처 02)123-4567",
         "입금계좌: 신한 110-123-456789",
+        "소유자 홍길동 900101-*******", // 등기부 stars the whole back half
+        "소유자 홍길동 900101-*", // ... which OCR may shorten
       ),
     ).toEqual([
       [0, "resident_number"],
@@ -21,6 +23,8 @@ describe("findPii", () => {
       [2, "phone"],
       [3, "phone"],
       [4, "account"],
+      [5, "resident_number"],
+      [6, "resident_number"],
     ]);
   });
 
@@ -50,9 +54,23 @@ describe("maskRegions", () => {
       { text: "성명", page: 3, bbox: [864, 349, 923, 377] as BBox },
     ];
     expect(maskRegions(lines, [])).toEqual([
-      { page: 3, bbox: [113, 335, 1e6, 391] },
-      { page: 3, bbox: [600, 335, 1e6, 391] },
+      { page: 3, bbox: [113, 335, 1e6, 419] },
+      { page: 3, bbox: [600, 335, 1e6, 419] },
     ]);
+  });
+
+  it("reaches the value written under a label, and reads past a bracketed note", () => {
+    // 신고필증: "생년월일(법인·고유번호)" with the number on the next line.
+    const lines = [
+      { text: "생년월일(법인·고유번호)", page: 1, bbox: [536, 120, 728, 140] as BBox },
+    ];
+    expect(maskRegions(lines, [])).toEqual([{ page: 1, bbox: [536, 110, 1e6, 170] }]);
+  });
+
+  it("masks the parties' block under the 확인·설명서 receipt sentence", () => {
+    const text = "따른 손해배상책임 보장 증명서류(사본 또는 전자문서)를 수령합니다.";
+    const lines = [{ text, page: 5, bbox: [120, 625, 560, 641] as BBox }];
+    expect(maskRegions(lines, [])).toEqual([{ page: 5, bbox: [0, 645, 1e6, 1e6] }]);
   });
 
   it("masks everything below the signature sentence, but not the sentence", () => {
@@ -72,11 +90,16 @@ describe("maskRegions", () => {
     expect(regions).toHaveLength(1);
   });
 
-  it("masks account lines of any length", () => {
+  it("masks account and emergency-contact lines of any length", () => {
     const lines = [
       { text: "* 보증금및 월세 입금계좌 : 농협", page: 1, bbox: [115, 781, 400, 801] as BBox },
+      // The number is handwritten, so OCR reads only the label.
+      { text: "***임차인비상연락망 : (母", page: 1, bbox: [102, 907, 266, 928] as BBox },
     ];
-    expect(maskRegions(lines, [])).toEqual([{ page: 1, bbox: [115, 781, 1e6, 801] }]);
+    expect(maskRegions(lines, [])).toEqual([
+      { page: 1, bbox: [115, 781, 1e6, 801] },
+      { page: 1, bbox: [102, 907, 1e6, 928] },
+    ]);
   });
 
   it("leaves sentences that mention a label word alone", () => {
