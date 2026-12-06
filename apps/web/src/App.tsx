@@ -17,7 +17,7 @@ type Step =
   | { name: "loading" }
   | { name: "upload"; error: string | null }
   | { name: "analyzing" }
-  | { name: "confirm"; record: StoredAnalysis }
+  | { name: "confirm"; record: StoredAnalysis; resumed: boolean }
   | { name: "checklist"; record: StoredAnalysis }
   | { name: "room"; record: StoredAnalysis };
 
@@ -32,7 +32,7 @@ const resume = (record: StoredAnalysis | undefined): Step =>
     ? { name: "upload", error: null }
     : record.confirmed
       ? { name: "checklist", record }
-      : { name: "confirm", record };
+      : { name: "confirm", record, resumed: true };
 
 export function App() {
   const [step, setStep] = useState<Step>({ name: "loading" });
@@ -58,7 +58,7 @@ export function App() {
     }
     setStep(
       result.ok
-        ? { name: "confirm", record: result.record }
+        ? { name: "confirm", record: result.record, resumed: false }
         : { name: "upload", error: messages.errors[result.error] },
     );
   };
@@ -92,7 +92,9 @@ export function App() {
       return (
         <ConfirmScreen
           analysis={step.record.analysis}
+          resumed={step.resumed}
           onConfirm={(values) => confirm(step.record, values)}
+          onStartOver={() => setStep({ name: "upload", error: null })}
         />
       );
     case "checklist":

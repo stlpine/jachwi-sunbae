@@ -24,6 +24,8 @@ export const messages = {
     "입주하면 도어락 비밀번호를 바꾸고 열쇠 개수를 적어 두세요.",
   ],
   confirmIntro: "계약서에서 읽은 내용이에요. 다른 곳이 있으면 고쳐 주세요.",
+  // When the app reopens an analysis that was never confirmed (SPEC 6).
+  resumedConfirm: "지난번에 올린 계약서예요. 이어서 확인하거나 다른 계약서를 올려 주세요.",
   mismatch: "사진과 글자를 다르게 읽었어요. 계약서를 보고 맞는 쪽을 골라 주세요.",
   standardDiff: (n: number) =>
     n === 0 ? "표준계약서와 다른 곳이 없어요." : `표준계약서와 다른 곳이 ${n}군데 있어요.`,

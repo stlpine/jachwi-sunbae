@@ -88,10 +88,15 @@ function ValueRow({
 
 export function ConfirmScreen({
   analysis,
+  resumed,
   onConfirm,
+  onStartOver,
 }: {
   analysis: Analysis;
+  // Reopened from an earlier visit rather than just analyzed.
+  resumed: boolean;
   onConfirm: (values: ConfirmedValues) => void;
+  onStartOver: () => void;
 }) {
   const [values, setValues] = useState<ConfirmedValues>(() =>
     Object.fromEntries(
@@ -104,6 +109,7 @@ export function ConfirmScreen({
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-10 pb-8">
       <h1 className="text-2xl font-bold">{labels.confirmTitle}</h1>
       <p className="mt-2 text-muted-foreground">{messages.confirmIntro}</p>
+      {resumed && <p className="mt-4 rounded-lg bg-muted p-3 text-sm">{messages.resumedConfirm}</p>}
 
       {analysis.monthlyCost && (
         <section className="mt-6 rounded-2xl bg-muted p-4">
@@ -134,6 +140,9 @@ export function ConfirmScreen({
         onClick={() => onConfirm(values)}
       >
         {labels.confirm}
+      </Button>
+      <Button variant="outline" className="mt-3 w-full" onClick={onStartOver}>
+        {labels.startOver}
       </Button>
     </main>
   );

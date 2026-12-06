@@ -12,6 +12,7 @@ const sentences: [string, string][] = [
   ...messages.analyzing.map((s, i): [string, string] => [`analyzing ${i}`, s]),
   ...messages.waitTips.map((s, i): [string, string] => [`waitTip ${i}`, s]),
   ["confirmIntro", messages.confirmIntro],
+  ["resumedConfirm", messages.resumedConfirm],
   ["mismatch", messages.mismatch],
   ["standardDiff 0", messages.standardDiff(0)],
   ["standardDiff 3", messages.standardDiff(3)],
