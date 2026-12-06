@@ -4,8 +4,15 @@
 // strict: the term is legal jargon and may appear only in parentheses after the
 // plain word, as in "세입자(임차인)". Non-strict terms are everyday renting words
 // that can stand alone; the UI still explains them on tap. aliases are other names
-// people use for the term; the tone checker treats them like the term.
-export type PlainWord = { term: string; plain: string; strict: boolean; aliases?: string[] };
+// people use for the term; the tone checker treats them like the term. pattern
+// replaces the term in the checker when the bare word also occurs inside other words.
+export type PlainWord = {
+  term: string;
+  plain: string;
+  strict: boolean;
+  aliases?: string[];
+  pattern?: string;
+};
 
 export const PLAIN_WORDS: readonly PlainWord[] = [
   { term: "임대인", plain: "집주인", strict: true },
@@ -17,10 +24,10 @@ export const PLAIN_WORDS: readonly PlainWord[] = [
   { term: "특약", plain: "계약서에 따로 덧붙인 약속", strict: false },
   {
     term: "원상복구",
-    plain: "나갈 때 방을 처음 상태로 돌려놓기 (평범하게 살며 생긴 낡음은 빼고)",
+    plain: "나갈 때 방을 처음 상태로 돌려놓기 (살면서 자연스럽게 낡은 부분은 빼고)",
     strict: true,
   },
-  { term: "통상의 손모", plain: "평범하게 살면서 자연스럽게 생기는 낡음", strict: true },
+  { term: "통상의 손모", plain: "살면서 자연스럽게 생기는 낡음", strict: true },
   { term: "수선의무", plain: "고장 난 곳을 고쳐줄 책임", strict: true },
   { term: "중도해지", plain: "계약 기간이 끝나기 전에 나가기", strict: true },
   {
@@ -61,4 +68,14 @@ export const PLAIN_WORDS: readonly PlainWord[] = [
     plain: "건물 전체가 집주인 한 명 소유인 원룸 건물 (다른 세입자 보증금이 등기부에 안 보여요)",
     strict: false,
   },
+  {
+    term: "해지",
+    plain: "계약을 끝내기",
+    strict: true,
+    aliases: ["해약"],
+    // Not the 해지 of 따뜻해지다 or 깨끗해지다.
+    pattern: "(?<![가-힣])해지|계약해지",
+  },
+  { term: "연체", plain: "내야 할 돈이 밀리는 것", strict: true },
+  { term: "변상", plain: "망가진 것을 물어 주기", strict: true },
 ];

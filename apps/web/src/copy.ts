@@ -19,20 +19,20 @@ export const messages = {
     "잔금을 내기 직전에 등기부를 한 번 더 보세요. 인터넷등기소에서 바로 볼 수 있어요.",
     "전입신고와 확정일자는 잔금 날 바로 받아 두세요. 정부24에서 온라인으로도 할 수 있어요.",
     "특약은 서명하기 전에 바꿔 달라고 말할 수 있어요. 궁금한 문장은 미리 적어 두세요.",
-    "입주하는 날 방 사진을 찍어 두세요. 나갈 때 원래 있던 흠집이라는 기록이 남아요.",
-    "이사하는 날 전기, 가스, 수도 계량기 숫자를 찍어 두세요. 이전 세입자 요금을 내지 않게 돼요.",
+    "입주하는 날 방 사진을 찍어 두세요. 나갈 때 원래 있던 흠집이라는 증거가 돼요.",
+    "이사하는 날 전기, 가스, 수도 계량기 숫자를 찍어 두세요. 이전 세입자가 쓴 요금을 대신 내지 않아도 돼요.",
     "입주하면 도어락 비밀번호를 바꾸고 열쇠 개수를 적어 두세요.",
   ],
   confirmIntro: "계약서에서 읽은 내용이에요. 다른 곳이 있으면 고쳐 주세요.",
   // When the app reopens an analysis that was never confirmed (SPEC 6).
   resumedConfirm: "지난번에 올린 계약서예요. 이어서 확인하거나 다른 계약서를 올려 주세요.",
-  mismatch: "사진과 글자를 다르게 읽었어요. 계약서를 보고 맞는 쪽을 골라 주세요.",
+  mismatch: "같은 칸을 두 가지로 읽었어요. 계약서를 보고 맞는 쪽을 골라 주세요.",
   standardDiff: (n: number) =>
     n === 0 ? "표준계약서와 다른 곳이 없어요." : `표준계약서와 다른 곳이 ${n}군데 있어요.`,
-  nonStandard: "표준계약서와 다른 양식이에요. 조항을 하나씩 모두 읽었어요.",
+  nonStandard: "표준계약서가 아닌 다른 양식이에요. 조항을 하나하나 다 읽었어요.",
   needsReview: "확인해 보면 좋아요. 전문가에게 한 번 더 물어보세요.",
   emptyStage: "이 시점에 할 일은 없어요.",
-  noDates: "잔금 날과 입주 날을 알려 주시면 그날 할 일을 맨 위에 보여드려요.",
+  noDates: "잔금 날과 입주 날을 알려 주시면 그날 할 일을 맨 위에 보여 드려요.",
   // 오늘 할 일 banner (SPEC 6, 7.4), by where today falls between the dates.
   today: (phase: Phase): string | null => {
     switch (phase.name) {
@@ -49,7 +49,7 @@ export const messages = {
       case "move_in_day":
         return "오늘은 입주 날이에요. 짐을 풀기 전에 방 상태부터 사진으로 남겨 두세요.";
       case "first_week":
-        return `입주한 지 ${phase.day}일 됐어요. 새로 찾은 하자가 있으면 집주인분께 알려 두세요.`;
+        return `입주한 지 ${phase.day}일 됐어요. 새로 찾은 하자가 있으면 집주인분께 알려 주세요.`;
       case "settled":
         return "입주 기록은 나갈 때까지 여기 있어요. 필요할 때 다시 열어 보세요.";
     }
@@ -67,9 +67,10 @@ export const messages = {
   photoTip: "멀리서 한 장, 가까이서 한 장 찍어 주세요. 손가락을 옆에 두면 크기를 알 수 있어요.",
   photoTime: "앱에서 찍은 사진은 찍은 시각이 함께 저장돼요.",
   photoFailed: "사진을 올리지 못했어요. 인터넷 연결을 확인하고 다시 찍어 주세요.",
-  roomDone: (places: number) => `오늘 확인한 ${places}곳, 나갈 때 내 보증금을 지켜줄 거예요.`,
+  roomDone: (places: number) =>
+    `오늘 ${places}곳을 확인했어요. 이 기록이 나갈 때 내 보증금을 지켜 줘요.`,
   noDefects: "찾은 하자가 없어요. 사진은 나갈 때까지 여기 있어요.",
-  sendDefects: "이 목록을 집주인분께 메시지로 보내 두세요. 원래 있던 흠집이라는 기록이 남아요.",
+  sendDefects: "이 목록을 집주인분께 문자로 보내세요. 원래 있던 하자라는 기록이 남아요.",
   defectsCopied: "목록을 복사했어요.",
   // Fake LLM mode: say so, since the result won't match the uploaded photo.
   sampleResult: "예시 계약서로 만든 결과예요. 올린 사진의 내용과 다를 수 있어요.",
@@ -93,7 +94,7 @@ export const messages = {
 export const labels = {
   takePhoto: "사진 찍기",
   chooseFiles: "사진·PDF 고르기",
-  trySample: "예시 계약서로 해보기",
+  trySample: "예시 계약서로 해 보기",
   waitTipTitle: "알아 두면 좋아요",
   analyze: "이 계약서 분석하기",
   removePage: "이 쪽 빼기",
@@ -180,7 +181,7 @@ export const BASIC_ITEMS: BasicItem[] = [
   {
     id: "basic-move-in-report",
     moment: "after_balance",
-    task: "잔금 낸 날 전입신고와 확정일자를 함께 받아 두세요.",
+    task: "잔금 낸 날 전입신고를 하고 확정일자를 받으세요.",
     why: "전입신고는 이 집에 산다고 알리는 거예요. 확정일자는 계약서에 받는 날짜 도장이에요. 둘 다 있어야 집이 경매로 넘어가도 보증금을 먼저 돌려받을 수 있어요. 정부24에서 온라인으로도 할 수 있어요.",
     basis: ["hlpa-3-1", "hlpa-3_2-2"],
     link: { name: "정부24", url: "https://www.gov.kr" },
@@ -189,7 +190,7 @@ export const BASIC_ITEMS: BasicItem[] = [
     id: "basic-meters",
     moment: "move_in",
     task: "전기·가스·수도 계량기 숫자를 사진으로 찍어 두세요.",
-    why: "이전 세입자가 쓴 요금을 내가 내지 않게 해 줘요.",
+    why: "이전 세입자가 쓴 요금을 대신 내지 않아도 돼요.",
     basis: [],
     coveredBy: "maintenance-fee-meters",
   },
@@ -197,21 +198,21 @@ export const BASIC_ITEMS: BasicItem[] = [
     id: "basic-lock",
     moment: "move_in",
     task: "현관 비밀번호를 바꾸고 받은 열쇠 개수를 적어 두세요.",
-    why: "이전 세입자도 비밀번호를 알고 있을 수 있어요. 열쇠 개수를 적어 두면 나갈 때 다툴 일이 없어요.",
+    why: "이전 세입자도 비밀번호를 알고 있을 수 있어요. 열쇠 개수를 적어 두면 나갈 때 다툴 일이 줄어요.",
     basis: [],
   },
   {
     id: "basic-defects",
     moment: "move_in",
-    task: "찾은 하자를 집주인분께 메시지로 알려 두세요.",
-    why: "원래 있던 흠집이라는 걸 집주인도 알고 있다는 기록이 남아요.",
+    task: "찾은 하자는 사진과 함께 집주인분께 문자로 보내세요.",
+    why: "원래 있던 하자라는 걸 집주인분도 알았다는 기록이 남아요.",
     basis: [],
   },
   {
     id: "basic-first-week",
     moment: "first_week",
-    task: "살면서 새로 찾은 하자는 7일 안에 더 알려 두세요.",
-    why: "처음엔 안 보이던 곰팡이나 물 샘은 며칠 살아 봐야 보여요.",
+    task: "살면서 새로 찾은 하자도 7일 안에 집주인분께 알리세요.",
+    why: "곰팡이나 물 새는 곳은 며칠 살아 봐야 보이기도 해요.",
     basis: [],
   },
 ];
@@ -225,7 +226,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
 // SPEC 5.2: actions, not scary words.
 export const SIGNAL_LABELS: Record<Signal, string> = {
   green: "🟢 괜찮아요",
-  yellow: "🟡 확인해봐요",
+  yellow: "🟡 확인해 봐요",
   red: "🔴 꼭 바꿔요",
 };
 
@@ -273,13 +274,13 @@ export const ROOM_STEPS: RoomStep[] = [
   {
     id: "boiler",
     zone: "보일러",
-    what: "작동, 물 샘",
+    what: "작동, 물 새는 곳",
     how: "난방을 켜고 10분 뒤 바닥이 따뜻해지는지 확인해요. 보일러 아래에 물 자국이 있는지도 봐요.",
     defects: [fix("난방이 안 돼요"), fix("보일러 아래로 물이 새요")],
   },
   {
     id: "mold",
-    zone: "곰팡이·물 샘",
+    zone: "곰팡이·물 자국",
     what: "벽 모서리, 창틀, 천장, 화장실 실리콘",
     how: "가구 뒤와 붙박이장 안쪽까지 봐요. 검은 점이나 누런 얼룩이 있으면 찍어 두세요.",
     defects: [note("곰팡이가 있어요"), fix("물이 샌 자국이 있어요")],
@@ -312,7 +313,7 @@ export const ROOM_STEPS: RoomStep[] = [
     id: "options",
     zone: "옵션 가전",
     what: "계약서에 적힌 옵션 가전",
-    how: "하나씩 켜서 5분 넘게 작동해 보세요. 흠집이 있으면 가까이서 찍어 두세요.",
+    how: "하나씩 켜서 5분 넘게 돌려 보세요. 흠집이 있으면 가까이서 찍어 두세요.",
     defects: [note("작동하지 않는 가전이 있어요"), note("가전에 흠집이 있어요")],
     fromTemplate: "options-check",
   },
@@ -339,7 +340,7 @@ export const ROOM_STEPS: RoomStep[] = [
     id: "meters",
     zone: "계량기",
     what: "전기, 가스, 수도 계량기 숫자",
-    how: "숫자가 잘 보이게 가까이서 찍어 두세요. 이전 세입자가 쓴 요금을 내가 내지 않게 해 줘요.",
+    how: "숫자가 잘 보이게 가까이서 찍어 두세요. 이전 세입자가 쓴 요금을 대신 내지 않아도 돼요.",
     defects: [],
   },
 ];

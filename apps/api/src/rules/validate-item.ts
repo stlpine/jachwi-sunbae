@@ -19,7 +19,7 @@ export type ValidatedItem = {
   page: number | null; // page of the quoted sentence
 };
 
-// Any of these means the item's claim is not backed up, so it becomes 🟡 "확인해봐요"
+// Any of these means the item's claim is not backed up, so it becomes 🟡 "확인해 봐요"
 // with a suggestion to ask an expert (SPEC 7.3, 8.3).
 const LOWERS_SIGNAL: ReadonlySet<ItemIssue> = new Set([
   "unknown_basis",

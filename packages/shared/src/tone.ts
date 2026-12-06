@@ -75,10 +75,11 @@ function insideParentheses(sentence: string, index: number): boolean {
 
 function unexplainedTerms(sentence: string): string[] {
   const found: string[] = [];
-  for (const { term, strict, aliases = [] } of PLAIN_WORDS) {
+  for (const { term, strict, aliases = [], pattern: own } of PLAIN_WORDS) {
     if (!strict) continue;
     for (const word of [term, ...aliases]) {
-      const pattern = new RegExp(word.replace(/\s+/g, "\\s*"), "g");
+      const source = word === term && own ? own : word.replace(/\s+/g, "\\s*");
+      const pattern = new RegExp(source, "g");
       const bare = [...sentence.matchAll(pattern)].some(
         (m) => !insideParentheses(sentence, m.index ?? 0),
       );

@@ -188,7 +188,7 @@ export const ITEM_TEMPLATES: readonly ItemTemplate[] = [
     id: "restoration-wear",
     type: "restoration",
     stage: "before_signing",
-    task: "평범하게 살며 생긴 낡음은 나갈 때 원래대로 안 돌려놔도 되는지 확인해 보세요.",
+    task: "살면서 자연스럽게 낡은 부분은 고쳐 놓지 않아도 되는지 확인해 보세요.",
     signal: "yellow",
     basis: ["std-9"],
   },
@@ -204,7 +204,7 @@ export const ITEM_TEMPLATES: readonly ItemTemplate[] = [
     id: "early-termination-cap",
     type: "early_termination",
     stage: "before_signing",
-    task: "중간에 나가면 내야 할 돈이 얼마까지인지 정해 달라고 말해 보세요.",
+    task: "중간에 나가게 되면 얼마까지 내야 하는지 정해 달라고 말해 보세요.",
     signal: "yellow",
     basis: [],
   },
@@ -278,7 +278,7 @@ export const MISSING_QUESTIONS: readonly MissingQuestion[] = [
   {
     id: "move-in-report-ok",
     question: "전입신고 해도 괜찮죠?",
-    why: "전입신고를 못 하게 하는 집은 보증금을 지키기 어려워요. 이 질문에 머뭇거리면 다시 생각해보세요.",
+    why: "전입신고를 못 하게 하는 집은 보증금을 지키기 어려워요. 이 질문에 머뭇거리면 다시 생각해 보세요.",
     applies: () => true,
   },
   {
@@ -290,7 +290,7 @@ export const MISSING_QUESTIONS: readonly MissingQuestion[] = [
   {
     id: "early-termination-terms",
     question: "중간에 나가게 되면 어떻게 되나요? 중개 수수료는 누가 내요?",
-    why: "대학생은 휴학, 교환학생, 취업으로 중간에 나가는 경우가 많아요. 미리 정해두면 나중에 다툴 일이 없어요.",
+    why: "대학생은 휴학, 교환학생, 취업으로 중간에 나가는 경우가 많아요. 미리 정해 두면 나중에 다툴 일이 줄어요.",
     applies: (ctx) => !ctx.types.has("early_termination"),
   },
   {

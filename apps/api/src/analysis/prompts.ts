@@ -54,7 +54,10 @@ const WRITING_RULES = `Writing rules for every Korean sentence you write (SPEC 5
 6. Never state a legal conclusion such as "불법입니다". Say "법에 맞지 않을 수 있는 내용이에요" only when a basis ID you cite conflicts with the sentence; otherwise leave the law out and say why it costs the reader and what to do.
 7. End with something the reader can do.
 8. Never blame the reader.
-9. Active, positive phrasing.`;
+9. Active, positive phrasing.
+10. Write natural spoken Korean, the way a kind older student would say it to a first-time renter. No translated or made-up phrasing: write "집주인분께 알려 주세요", not "더 알려 두세요"; "물어 줘야 할 수 있어요", not "변상 요구를 받을 수 있어요".
+11. Put a space before helper verbs: "찍어 두세요", "적어 두면", "확인해 보세요".
+12. The task is shown right above as the title. Do not repeat it; give only the reason, in at most two sentences.`;
 
 function plainWordList(): string {
   return PLAIN_WORDS.map((w) => `- ${w.term} → ${w.plain}`).join("\n");

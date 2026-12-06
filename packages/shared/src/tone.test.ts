@@ -19,9 +19,10 @@ describe("SPEC 5.1 writing rules", () => {
     ["임차인(세입자)은 보증금을 돌려받아요.", ["unexplained_term"]],
     [
       "임차인은 차임을 연체 시 2기 이상이면 해지 가능하며",
-      ["not_haeyo", "unexplained_term", "unexplained_term"],
+      ["not_haeyo", "unexplained_term", "unexplained_term", "unexplained_term", "unexplained_term"],
     ],
     ["보증금의 일부가 공제될 수 있음", ["not_haeyo"]],
+    ["월세가 밀리면 계약이 해지될 수 있어요.", ["unexplained_term"]],
     ["⚠️ 위험한 조항!", ["not_haeyo", "scare"]],
     ["이 조항은 불법입니다", ["not_haeyo", "legal_verdict"]],
     ["계약 전에 확인했어야 합니다", ["not_haeyo", "blames_user"]],
@@ -56,12 +57,13 @@ describe("SPEC 5.1 writing rules", () => {
     "세입자(임차인)인 나는 월세를 매달 25일에 내요.",
     "월세를 두 번 이상 못 내면 집주인이 계약을 끝낼 수 있어요",
     "보증금 1,000만 원 중 최대 30만 원을 못 돌려받을 수 있어요",
-    "이 문장은 바꿔달라고 말해보는 게 좋아요. 이유는 이래요.",
-    "법에 맞지 않을 수 있는 내용이에요. 고쳐달라고 요청할 수 있어요",
+    "이 문장은 바꿔 달라고 말해 보는 게 좋아요. 이유는 이래요.",
+    "법에 맞지 않을 수 있는 내용이에요. 고쳐 달라고 요청할 수 있어요",
     "이 특약은 효력이 없을 수도 있어요.",
     '중개사님께 이렇게 물어보세요: "이 조항은 빼 주실 수 있나요?"',
     "이미 서명했어도 할 수 있는 게 있어요",
     "내일까지 내면 문제없어요",
+    "난방을 켜고 10분 뒤 바닥이 따뜻해지는지 확인해요.", // 해지 inside another word
   ];
   it.each(good)("passes %s", (text) => {
     expect(checkTone(text)).toEqual([]);
