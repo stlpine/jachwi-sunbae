@@ -106,13 +106,13 @@ export function ConfirmScreen({
   const unresolved = analysis.values.some((v) => v.status === "mismatch" && !values[v.field]);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-10 pb-8">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-10 pb-8">
       <h1 className="text-2xl font-bold">{labels.confirmTitle}</h1>
       <p className="mt-2 text-muted-foreground">{messages.confirmIntro}</p>
       {resumed && <p className="mt-4 rounded-lg bg-muted p-3 text-sm">{messages.resumedConfirm}</p>}
 
       {analysis.monthlyCost && (
-        <section className="mt-6 rounded-2xl bg-muted p-4">
+        <section className="mt-6 rounded-2xl bg-muted p-5">
           <p className="text-sm text-muted-foreground">{labels.monthlyCost}</p>
           {analysis.monthlyCost.sentences.map((s, i) => (
             <p key={s} className={cn(i === 0 ? "mt-1 text-lg font-bold" : "mt-1 text-sm")}>
@@ -141,7 +141,7 @@ export function ConfirmScreen({
       >
         {labels.confirm}
       </Button>
-      <Button variant="outline" className="mt-3 w-full" onClick={onStartOver}>
+      <Button variant="outline" className="mt-3 h-12 w-full" onClick={onStartOver}>
         {labels.startOver}
       </Button>
     </main>

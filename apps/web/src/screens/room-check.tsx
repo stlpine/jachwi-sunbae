@@ -329,7 +329,7 @@ export function RoomCheckScreen({
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-6 pb-6">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-6 pb-6">
       <header className="mb-6">
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>{labels.roomCheck}</span>

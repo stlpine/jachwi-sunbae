@@ -2,6 +2,13 @@ import type { Signal } from "@jachwi/shared";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardAction as CardCorner,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { labels, messages, SIGNAL_LABELS } from "@/copy";
 import { cn } from "@/lib/utils";
@@ -53,88 +60,115 @@ function BasisList({ ids }: { ids: string[] }) {
   );
 }
 
+// One sentence the card comes from, with its own reason. 기본 항목 have a reason only.
+export type CardReason = {
+  why: string;
+  sourceClause?: string | null;
+  page?: number | null;
+  // Set when this sentence can be boxed on its page photo.
+  onShowSource?: () => void;
+};
+
 // A contract item, or a 기본 항목 (no signal, no source clause, maybe a link out).
 export type CardItem = {
   task: string;
-  why: string;
+  reasons: CardReason[];
   basis: string[];
   signal?: Signal;
-  sourceClause?: string | null;
-  page?: number | null;
   needsReview?: boolean;
   link?: { name: string; url: string };
 };
 
 export type CardAction = { label: string; onClick: () => void };
 
+function Reason({ reason }: { reason: CardReason }) {
+  return (
+    <div className="space-y-2 py-3 first:pt-0 last:pb-0">
+      <p className="text-sm leading-relaxed">{reason.why}</p>
+      {reason.sourceClause && (
+        <div className="rounded-xl bg-muted p-3 text-sm">
+          <p className="text-xs font-medium text-muted-foreground">
+            {labels.source}
+            {reason.page && ` · ${labels.page(reason.page)}`}
+          </p>
+          <p className="mt-1 text-muted-foreground">{reason.sourceClause}</p>
+          {reason.onShowSource && (
+            <button
+              type="button"
+              onClick={reason.onShowSource}
+              className="mt-2 text-xs font-medium text-primary"
+            >
+              {labels.showOnPhoto}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ItemCard({
   item,
   done,
   onToggle,
   action,
-  onShowSource,
 }: {
   item: CardItem;
   action?: CardAction;
-  // Set when this sentence can be boxed on its page photo.
-  onShowSource?: () => void;
   done: boolean;
   onToggle: (done: boolean) => void;
 }) {
   return (
-    <article className={cn("rounded-2xl border p-4 transition-opacity", done && "opacity-50")}>
-      <div className="flex items-start gap-3">
-        <Checkbox
-          checked={done}
-          onCheckedChange={(v) => onToggle(v === true)}
-          aria-label={labels.done}
-          className="mt-1 size-5"
-        />
-        <div className="min-w-0 flex-1 space-y-3">
-          {item.signal && <SignalBadge signal={item.signal} />}
-          <p className="text-base font-semibold leading-snug">{item.task}</p>
-          {item.needsReview && <p className="text-sm text-signal-yellow">{messages.needsReview}</p>}
+    <Card
+      className={cn(
+        "gap-4 rounded-2xl transition-opacity [--card-spacing:--spacing(5)]",
+        done && "opacity-50",
+      )}
+    >
+      <CardHeader className="gap-2">
+        {item.signal && (
           <div>
-            <p className="text-xs font-medium text-muted-foreground">{labels.why}</p>
-            <p className="mt-1 text-sm leading-relaxed">{item.why}</p>
+            <SignalBadge signal={item.signal} />
           </div>
-          {item.sourceClause && (
-            <blockquote className="border-l-2 pl-3 text-sm text-muted-foreground">
-              <p className="text-xs font-medium">
-                {labels.source}
-                {item.page && ` · ${labels.page(item.page)}`}
-              </p>
-              <p className="mt-1">{item.sourceClause}</p>
-              {onShowSource && (
-                <button
-                  type="button"
-                  onClick={onShowSource}
-                  className="mt-1 text-xs font-medium text-primary"
-                >
-                  {labels.showOnPhoto}
-                </button>
-              )}
-            </blockquote>
-          )}
-          {item.link && (
-            <a
-              href={item.link.url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-sm font-medium text-primary"
-            >
-              {item.link.name}
-              <ExternalLink className="size-3.5" />
-            </a>
-          )}
-          {item.basis.length > 0 && <BasisList ids={item.basis} />}
-          {action && (
-            <Button size="sm" onClick={action.onClick}>
-              {action.label}
-            </Button>
-          )}
+        )}
+        <CardTitle className="text-base font-semibold">{item.task}</CardTitle>
+        <CardCorner>
+          <Checkbox
+            checked={done}
+            onCheckedChange={(v) => onToggle(v === true)}
+            aria-label={labels.done}
+            className="size-6 border-foreground/25"
+          />
+        </CardCorner>
+        {item.needsReview && <p className="text-sm text-signal-yellow">{messages.needsReview}</p>}
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">{labels.why}</p>
+          <div className="mt-1 divide-y">
+            {item.reasons.map((r) => (
+              <Reason key={r.sourceClause ?? r.why} reason={r} />
+            ))}
+          </div>
         </div>
-      </div>
-    </article>
+        {item.link && (
+          <a
+            href={item.link.url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-sm font-medium text-primary"
+          >
+            {item.link.name}
+            <ExternalLink className="size-3.5" />
+          </a>
+        )}
+        {item.basis.length > 0 && <BasisList ids={item.basis} />}
+        {action && (
+          <Button className="h-11 w-full" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        )}
+      </CardContent>
+    </Card>
   );
 }

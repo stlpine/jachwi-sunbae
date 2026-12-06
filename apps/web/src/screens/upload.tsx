@@ -77,7 +77,7 @@ export function UploadScreen({
 
   const message = notice ?? error;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-12 pb-8">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-12 pb-8">
       <header className="space-y-3">
         <p className="text-sm font-semibold text-primary">자취선배</p>
         <h1 className="text-2xl font-bold leading-snug">{messages.intro[0]}</h1>

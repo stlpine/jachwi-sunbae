@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { type CardAction, ItemCard } from "@/components/item-card";
 import { SourceView } from "@/components/source-view";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   BASIC_ITEMS,
@@ -18,6 +19,7 @@ import { DEVICE_TOKEN, saveDone } from "@/lib/api";
 import { recordLink } from "@/lib/device";
 import { byStage, formatDate, STAGES } from "@/lib/format";
 import { canShowSource } from "@/lib/highlight";
+import { mergeByTask } from "@/lib/merge";
 import { loadPages } from "@/lib/page-store";
 import { checkedSteps, stepsFor } from "@/lib/room";
 import {
@@ -72,7 +74,7 @@ function TimelineGroup({
       {items.map((item) => (
         <ItemCard
           key={item.id}
-          item={item}
+          item={{ ...item, reasons: [{ why: item.why }] }}
           done={done.has(item.id)}
           onToggle={(v) => onToggle(item.id, v)}
           action={actions[item.id]}
@@ -153,6 +155,7 @@ export function ChecklistScreen({
   const [tab, setTab] = useState<Stage>(() => phaseStage(phase));
 
   const groups = byStage(analysis.items);
+  const cards = (stage: Stage) => mergeByTask(groups[stage]);
   const basic = BASIC_ITEMS.filter(
     (b) => !b.coveredBy || !analysis.items.some((i) => i.id.endsWith(`:${b.coveredBy}`)),
   );
@@ -184,11 +187,15 @@ export function ChecklistScreen({
         setSaveFailed(true);
       });
   };
+  // A merged card is done when all of its items are, and checks them all at once.
+  const toggleAll = (ids: string[], value: boolean) => {
+    for (const id of ids) if (done.has(id) !== value) toggle(id, value);
+  };
   const countFor = (stage: Stage) =>
-    groups[stage].length + basic.filter((b) => MOMENT_STAGE[b.moment] === stage).length;
+    cards(stage).length + basic.filter((b) => MOMENT_STAGE[b.moment] === stage).length;
 
   return (
-    <main className="mx-auto min-h-dvh max-w-md px-4 pt-10 pb-12">
+    <main className="mx-auto min-h-dvh max-w-md px-5 pt-10 pb-12">
       <h1 className="text-2xl font-bold">{labels.checklistTitle}</h1>
       <p className="mt-2 text-muted-foreground">
         {analysis.standardBased ? messages.standardDiff(changed + added) : messages.nonStandard}
@@ -199,15 +206,17 @@ export function ChecklistScreen({
         </p>
       )}
 
-      <section className="mt-6 rounded-2xl bg-muted p-4">
-        <p className="text-sm text-muted-foreground">{labels.todayTitle}</p>
-        <p className="mt-1 font-semibold leading-snug">
-          {messages.today(phase) ?? messages.noDates}
-        </p>
-        {reportedAt && daysBetween(toIsoDate(new Date(reportedAt)), today) > 0 && (
-          <p className="mt-2 text-sm font-semibold text-signal-green">{messages.protectedNow}</p>
-        )}
-      </section>
+      <Card className="mt-6 rounded-2xl bg-muted ring-0 [--card-spacing:--spacing(5)]">
+        <CardContent>
+          <p className="text-sm text-muted-foreground">{labels.todayTitle}</p>
+          <p className="mt-1 font-semibold leading-snug">
+            {messages.today(phase) ?? messages.noDates}
+          </p>
+          {reportedAt && daysBetween(toIsoDate(new Date(reportedAt)), today) > 0 && (
+            <p className="mt-2 text-sm font-semibold text-signal-green">{messages.protectedNow}</p>
+          )}
+        </CardContent>
+      </Card>
 
       {saveFailed && <p className="mt-4 text-sm text-signal-red">{messages.saveFailed}</p>}
 
@@ -231,36 +240,43 @@ export function ChecklistScreen({
                 </p>
               )}
               {stage === "move_in_day" && (
-                <section className="rounded-2xl border-2 border-primary/30 p-4">
-                  <div className="flex items-baseline justify-between">
-                    <h2 className="font-semibold">{labels.roomCheck}</h2>
-                    <span className="text-sm text-muted-foreground">
-                      {labels.roomProgress(roomChecked, roomSteps.length)}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">{messages.roomCardIntro}</p>
-                  <Button className="mt-3 h-12 w-full" onClick={onRoomCheck}>
-                    {roomAction.label}
-                  </Button>
-                </section>
+                <Card className="rounded-2xl ring-2 ring-primary/30 [--card-spacing:--spacing(5)]">
+                  <CardContent>
+                    <div className="flex items-baseline justify-between">
+                      <h2 className="font-semibold">{labels.roomCheck}</h2>
+                      <span className="text-sm text-muted-foreground">
+                        {labels.roomProgress(roomChecked, roomSteps.length)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">{messages.roomCardIntro}</p>
+                    <Button className="mt-4 h-12 w-full" onClick={onRoomCheck}>
+                      {roomAction.label}
+                    </Button>
+                  </CardContent>
+                </Card>
               )}
               {countFor(stage) === 0 && (
                 <p className="py-8 text-center text-muted-foreground">{messages.emptyStage}</p>
               )}
-              {hasBasic && groups[stage].length > 0 && (
+              {hasBasic && cards(stage).length > 0 && (
                 <h2 className="pt-2 font-semibold">{labels.contractItems}</h2>
               )}
-              {groups[stage].map((item) => (
+              {cards(stage).map((card) => (
                 <ItemCard
-                  key={item.id}
-                  item={item}
-                  done={done.has(item.id)}
-                  onToggle={(v) => toggle(item.id, v)}
-                  onShowSource={
-                    canShowSource(item, analysis.sample, pageUrls.length)
-                      ? () => setSource(item)
-                      : undefined
-                  }
+                  key={card.ids.join(" ")}
+                  item={{
+                    ...card,
+                    reasons: card.items.map((item) => ({
+                      why: item.why,
+                      sourceClause: item.sourceClause,
+                      page: item.page,
+                      onShowSource: canShowSource(item, analysis.sample, pageUrls.length)
+                        ? () => setSource(item)
+                        : undefined,
+                    })),
+                  }}
+                  done={card.ids.every((id) => done.has(id))}
+                  onToggle={(v) => toggleAll(card.ids, v)}
                 />
               ))}
               {hasBasic && (
@@ -320,7 +336,7 @@ export function ChecklistScreen({
       )}
 
       <p className="mt-8 text-xs text-muted-foreground">{messages.disclaimer}</p>
-      <Button variant="outline" className="mt-4 w-full" onClick={onStartOver}>
+      <Button variant="outline" className="mt-4 h-12 w-full" onClick={onStartOver}>
         {labels.startOver}
       </Button>
     </main>

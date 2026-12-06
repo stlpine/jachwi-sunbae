@@ -19,7 +19,7 @@ export function AnalyzingScreen() {
     };
   }, []);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 px-4">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 px-5">
       <LoaderCircle className="size-10 animate-spin text-primary" />
       <p aria-live="polite" className="text-lg font-semibold">
         {messages.analyzing[step]}
