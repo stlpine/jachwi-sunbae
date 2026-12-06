@@ -22,7 +22,7 @@ const KEYWORDS: Record<Exclude<ClauseType, "other">, string[]> = {
     "다음임차인",
     "중개수수료",
   ],
-  renewal: ["갱신", "재계약", "묵시적", "자동연장"],
+  renewal: ["갱신", "재계약", "묵시적", "연장"],
   rent_arrears: ["연체", "자동해약", "강제퇴실", "명도"],
   rent_change: ["증액", "인상", "증감"],
   move_in_report: ["전입신고", "주민등록", "확정일자"],
@@ -30,6 +30,19 @@ const KEYWORDS: Record<Exclude<ClauseType, "other">, string[]> = {
   pets: ["반려동물", "애완", "동물", "강아지", "고양이"],
   brokerage: ["중개보수", "중개수수료", "부가가치세"],
 };
+
+// Money terms specific enough to bring in their type's items even when the clause is
+// mainly about something else: "중도퇴실 및 만기퇴실시 퇴실청소비 10만원은 임차인 부담".
+const ALSO_TYPES: Partial<Record<ClauseType, string[]>> = {
+  cleaning_fee: ["청소비"],
+};
+
+export function alsoTypes(text: string): ClauseType[] {
+  const n = normalize(text);
+  return Object.entries(ALSO_TYPES)
+    .filter(([, words]) => words.some((w) => n.includes(w)))
+    .map(([type]) => type as ClauseType);
+}
 
 // Types a clause's keywords point to. Empty when nothing matches.
 export function keywordTypes(text: string): Set<ClauseType> {
@@ -218,6 +231,14 @@ export const ITEM_TEMPLATES: readonly ItemTemplate[] = [
     task: "월세 내는 날에 맞춰 자동이체를 걸어 두세요.",
     signal: "green",
     basis: ["civil-640"],
+  },
+  {
+    id: "pets-ask",
+    type: "pets",
+    stage: "before_signing",
+    task: "반려동물을 키울 생각이 있으면 서명 전에 집주인분께 말해 보세요.",
+    signal: "green",
+    basis: [],
   },
   {
     id: "move-in-report-allow",

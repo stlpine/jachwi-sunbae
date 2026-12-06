@@ -64,9 +64,9 @@ describe("AnalysisPipeline", () => {
     expect(byId["maintenance-fee-breakdown"]?.origin).toBe("maintenance_fee");
     expect(byId["blank-unpaid-taxes"]?.origin).toBe("blank");
     expect(byId["missing-early-termination-terms"]?.origin).toBe("missing");
-    // Unchanged standard clauses produce nothing; 반려동물 has no template rows yet.
+    expect(byId["extra-2:pets-ask"]?.origin).toBe("clause");
+    // Unchanged standard clauses produce nothing.
     expect(result.items.some((i) => i.id.startsWith("std-9:"))).toBe(false);
-    expect(result.items.some((i) => i.id.startsWith("extra-2:"))).toBe(false);
   });
 
   it("asks about standard-form blanks only on a standard-form contract", async () => {
@@ -78,6 +78,23 @@ describe("AnalysisPipeline", () => {
     const result = Analysis.parse(await pipeline.run(PAGES));
     expect(result.standardBased).toBe(false);
     expect(result.items.some((i) => i.origin === "blank")).toBe(false);
+  });
+
+  it("keeps 청소비 items when the LLM files the clause under another type", async () => {
+    // As with "중도퇴실 및 만기퇴실시 퇴실청소비 10만원": the clause is typed 중도해지.
+    const { pipeline } = pipelineWith((req) => {
+      if (req.schemaName !== SCHEMA_NAMES.reading) return undefined;
+      const reading = demoResponder(req) as { clauses: { id: string; type: string }[] };
+      return {
+        ...reading,
+        clauses: reading.clauses.map((c) =>
+          c.id === "extra-1" ? { ...c, type: "early_termination" } : c,
+        ),
+      };
+    });
+    const ids = Analysis.parse(await pipeline.run(PAGES)).items.map((i) => i.id);
+    expect(ids).toContain("extra-1:early-termination-cap");
+    expect(ids).toContain("extra-1:cleaning-fee-negotiate");
   });
 
   it("reports how long each stage took", async () => {
@@ -103,7 +120,7 @@ describe("AnalysisPipeline", () => {
     const detailsRequest = requests.find((r) => r.schemaName === SCHEMA_NAMES.details);
     const text = detailsRequest?.parts.find((p) => p.type === "text");
     const sent = JSON.parse(text?.type === "text" ? text.text : "[]") as { clauseId: string }[];
-    expect(sent.map((s) => s.clauseId)).toEqual(["std-4", "extra-1"]);
+    expect(sent.map((s) => s.clauseId)).toEqual(["std-4", "extra-1", "extra-2"]);
   });
 
   it("drops items quoting text the contract doesn't have, and rows the LLM made up", async () => {

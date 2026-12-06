@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { buildContract } from "../fixtures/sample-contract.ts";
 import { findEmptyBlanks } from "./blanks.ts";
 import {
+  alsoTypes,
   basisAllowed,
   ITEM_TEMPLATES,
   keywordTypes,
@@ -92,11 +93,23 @@ describe("clause types", () => {
         "8.월 차임금 2개월이상 연체시 본 계약은 자동 해약되며 임차인은 민,형사상 책임을 진다(강제퇴실 등)",
         "rent_arrears",
       ],
+      // A second contract on the same form.
+      ["10.임차인은 만기 1~2달 까지 임대인에게 연장 및 퇴실 여부를 협의 하기로 한다.", "renewal"],
+      ["8. 애완동물사육금지, 호실내 흡연금지", "pets"],
     ];
     for (const [text, type] of terms) {
       expect(keywordTypes(text)).toContain(type);
       expect(templatesFor(type).length).toBeGreaterThan(0);
     }
+  });
+
+  it("brings in 청소비 items from a clause about something else", () => {
+    expect(alsoTypes("9. 중도퇴실 및 만기퇴실시 퇴실청소비 10만원은 임차인이 부담한다.")).toEqual([
+      "cleaning_fee",
+    ]);
+    expect(
+      alsoTypes("6.계약 만기전 퇴실시 다음 세입자 입주시까지 월차임과 관리비를 부담한다."),
+    ).toEqual([]);
   });
 
   it("cites only basis IDs that exist and are allowed for the type", () => {

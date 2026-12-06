@@ -10,6 +10,7 @@ import type { Llm, LlmPart } from "../llm/index.ts";
 import type { OcrEngine, PageImage, Redactor } from "../ocr/engine.ts";
 import { findPii, maskRegions } from "../ocr/pii.ts";
 import {
+  alsoTypes,
   amountConflictItems,
   basisCandidates,
   compareToStandard,
@@ -147,16 +148,19 @@ export class AnalysisPipeline {
 
   // Template table -> LLM fills details -> validate -> tone check -> one rewrite.
   async #clauseItems(clauses: readonly ParsedClause[], doc: OcrDocument): Promise<AnalysisItem[]> {
-    const typed = clauses.map((c) => ({ clause: c, type: effectiveType(c) }));
-    const requests: DetailRequest[] = typed.flatMap(({ clause, type }) => {
-      const templates = templatesFor(type);
+    const typed = clauses.map((c) => ({
+      clause: c,
+      types: [...new Set([effectiveType(c), ...alsoTypes(c.text)])],
+    }));
+    const requests: DetailRequest[] = typed.flatMap(({ clause, types }) => {
+      const templates = types.flatMap(templatesFor);
       if (templates.length === 0) return [];
       return [
         {
           clauseId: clause.id,
           clauseText: clause.text,
           templates: templates.map((t) => ({ id: t.id, stage: t.stage, task: t.task })),
-          basisIds: basisCandidates(type),
+          basisIds: [...new Set(types.flatMap(basisCandidates))],
         },
       ];
     });
@@ -172,7 +176,7 @@ export class AnalysisPipeline {
     const items: { key: string; item: AnalysisItem; tone: ToneIssue[] }[] = [];
     for (const d of details.items) {
       const entry = typed.find((t) => t.clause.id === d.clauseId);
-      const template = entry && templatesFor(entry.type).find((t) => t.id === d.templateId);
+      const template = entry?.types.flatMap(templatesFor).find((t) => t.id === d.templateId);
       if (!entry || !template) continue; // the LLM may not add rows (SPEC 8.3)
       const checked = validateItem(
         {
@@ -185,7 +189,7 @@ export class AnalysisPipeline {
           basis: [...new Set([...template.basis, ...d.basis])],
           bbox: null,
         },
-        { doc, clauseType: entry.type, clauseText: entry.clause.text },
+        { doc, clauseType: template.type, clauseText: entry.clause.text },
       );
       if (checked.drop) continue;
       const key = `${d.clauseId}:${d.templateId}`;
