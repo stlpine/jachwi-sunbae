@@ -115,7 +115,11 @@ export class AnalysisPipeline {
       ["contract", amountConflictItems(numbers.amountConflicts)],
       ["contract", removedSpecialTermItems(diff.missing)],
       ["maintenance_fee", maintenanceFeeItems(values)],
-      ["blank", emptyBlankItems(findEmptyBlanks(values, reading.leaseType))],
+      // Blanks are positions on the standard form (SPEC 8.3 빈칸 확인); other forms lack them.
+      [
+        "blank",
+        diff.standardBased ? emptyBlankItems(findEmptyBlanks(values, reading.leaseType)) : [],
+      ],
       ["missing", missingContentItems({ types })],
     ];
 

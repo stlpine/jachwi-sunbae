@@ -69,6 +69,17 @@ describe("AnalysisPipeline", () => {
     expect(result.items.some((i) => i.id.startsWith("extra-2:"))).toBe(false);
   });
 
+  it("asks about standard-form blanks only on a standard-form contract", async () => {
+    const { pipeline } = pipelineWith((req) => {
+      if (req.schemaName !== SCHEMA_NAMES.reading) return undefined;
+      const reading = demoResponder(req) as { clauses: { id: string }[] };
+      return { ...reading, clauses: reading.clauses.filter((c) => c.id.startsWith("extra-")) };
+    });
+    const result = Analysis.parse(await pipeline.run(PAGES));
+    expect(result.standardBased).toBe(false);
+    expect(result.items.some((i) => i.origin === "blank")).toBe(false);
+  });
+
   it("reports how long each stage took", async () => {
     const { pipeline } = pipelineWith();
     const stages = {};
