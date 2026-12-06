@@ -32,6 +32,8 @@ export function readingPrompt(): string {
   const types = ClauseType.options.map((t) => `- ${t}: ${TYPE_HINTS[t]}`).join("\n");
   return `You read photos of a Korean residential lease (주택임대차계약서). Personal data has been painted over; never guess it.
 
+Renters often photograph everything they were handed at signing, so some photos may be other papers: 주택 임대차 계약 신고필증, 등기사항전부증명서 (등기부), 중개대상물 확인·설명서, receipts. Read values and clauses only from the lease contract itself and skip the other papers, even where they repeat its amounts or list conditions.
+
 Return three things:
 
 1. leaseType: monthly_with_deposit (보증금 있는 월세), jeonse (전세), monthly (월세), or null if unclear.
