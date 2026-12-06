@@ -1,4 +1,4 @@
-import type { ChecklistItem } from "@jachwi/shared";
+import type { ChecklistItem, ClauseType } from "@jachwi/shared";
 import { BASIS_IDS } from "@jachwi/shared/reference";
 import { describe, expect, it } from "vitest";
 import { buildContract } from "../fixtures/sample-contract.ts";
@@ -8,6 +8,7 @@ import {
   ITEM_TEMPLATES,
   keywordTypes,
   missingQuestions,
+  templatesFor,
   typesAgree,
 } from "./clause-types.ts";
 import { OcrDocument } from "./ocr.ts";
@@ -74,6 +75,37 @@ describe("clause types", () => {
     expect(keywordTypes("임차인은 전입신고를 하지 않기로 한다.")).toEqual(
       new Set(["move_in_report"]),
     );
+  });
+
+  // Special terms 6 to 8 of the sample contract (a non-standard form).
+  it("gives move-out, renewal and late-rent terms a type with items", () => {
+    const terms: [string, ClauseType][] = [
+      [
+        "6.계약 만기전 퇴실시 임차인은 다음 세입자 입주시까지 월차임과 관리비,중개보수를 부담한다.",
+        "early_termination",
+      ],
+      [
+        "7.계약 만기일 2개월전 임대인에게 퇴실통보를 해야하며, 미 통보시 자동연장으로 간주한다.(묵시적 갱신).",
+        "renewal",
+      ],
+      [
+        "8.월 차임금 2개월이상 연체시 본 계약은 자동 해약되며 임차인은 민,형사상 책임을 진다(강제퇴실 등)",
+        "rent_arrears",
+      ],
+    ];
+    for (const [text, type] of terms) {
+      expect(keywordTypes(text)).toContain(type);
+      expect(templatesFor(type).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("cites only basis IDs that exist and are allowed for the type", () => {
+    for (const t of ITEM_TEMPLATES) {
+      for (const id of t.basis) {
+        expect(BASIS_IDS.has(id), `${t.id}: ${id}`).toBe(true);
+        expect(basisAllowed(t.type, id), `${t.id}: ${id}`).toBe(true);
+      }
+    }
   });
 
   it("only calls it a disagreement when the keywords point elsewhere", () => {

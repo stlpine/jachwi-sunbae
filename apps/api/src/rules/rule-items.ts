@@ -70,14 +70,18 @@ export function amountConflictItems(fields: readonly MoneyField[]): RuleItem[] {
 
 // Standard special terms whose removal is worth raising. std-special-1 stops the
 // landlord from taking out a mortgage before the tenant's 전입신고 takes effect.
-export function removedSpecialTermItems(missing: readonly string[]): RuleItem[] {
+// Only a standard-form contract had it to begin with, so only there is it "다시".
+export function removedSpecialTermItems(
+  missing: readonly string[],
+  standardBased: boolean,
+): RuleItem[] {
   if (!missing.includes("std-special-1")) return [];
   return [
     {
       id: "removed-std-special-1",
       stage: "before_signing",
       signal: "yellow",
-      task: "표준계약서에 있는 전입신고 날짜 특약을 다시 넣어 달라고 말해 보세요.",
+      task: `표준계약서에 있는 전입신고 날짜 특약을 ${standardBased ? "다시 " : ""}넣어 달라고 말해 보세요.`,
       why: "이 특약이 있으면 내가 전입신고를 마칠 때까지 집주인이 집을 담보로 빚을 내지 못해요. 지금 계약서에는 빠져 있어요.",
       basis: ["std-special-1", "hlpa-3-1"],
       blankIds: [],

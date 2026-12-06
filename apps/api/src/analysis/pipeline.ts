@@ -113,7 +113,7 @@ export class AnalysisPipeline {
     const numbers = extractNumbers(doc);
     const ruleItems: [AnalysisItem["origin"], RuleItem[]][] = [
       ["contract", amountConflictItems(numbers.amountConflicts)],
-      ["contract", removedSpecialTermItems(diff.missing)],
+      ["contract", removedSpecialTermItems(diff.missing, diff.standardBased)],
       ["maintenance_fee", maintenanceFeeItems(values)],
       // Blanks are positions on the standard form (SPEC 8.3 빈칸 확인); other forms lack them.
       [

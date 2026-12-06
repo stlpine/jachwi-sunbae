@@ -30,8 +30,14 @@ describe("rule copy", () => {
         "balance",
         "monthlyRent",
       ]),
-      ...removedSpecialTermItems(["std-special-1"]),
+      ...removedSpecialTermItems(["std-special-1"], true),
+      ...removedSpecialTermItems(["std-special-1"], false),
     ];
     for (const item of items) expect(checkItemTone(item), item.id).toEqual([]);
+  });
+
+  it("asks to put the 전입신고 term back only on a standard-form contract", () => {
+    expect(removedSpecialTermItems(["std-special-1"], true)[0]?.task).toContain("다시 넣어");
+    expect(removedSpecialTermItems(["std-special-1"], false)[0]?.task).not.toContain("다시");
   });
 });

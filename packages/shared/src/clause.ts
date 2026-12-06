@@ -11,6 +11,7 @@ export const ClauseType = z.enum([
   "options", // 옵션 가전, 시설
   "early_termination", // 중도해지
   "renewal", // 갱신, 묵시적 갱신
+  "rent_arrears", // 월세 연체와 계약 해지
   "rent_change", // 차임·보증금 증액
   "move_in_report", // 전입신고, 확정일자
   "mortgage", // 근저당, 담보권 설정
