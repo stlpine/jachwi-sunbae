@@ -110,10 +110,25 @@ export function extractNumbers(doc: OcrDocument): ExtractedNumbers {
       break;
     }
   }
-  // 제2조: "...상태로 2026년 3월 2일까지 임차인에게 인도하고, ... 인도일로부터 2028년 3월 1일까지"
+  // The 잔금 row with its label misread ("잔 금" as "z"): the form's own wording still
+  // says "금 …원정 은 [date]에 지불한다", where the 중도금 row says "지불하며".
+  if (result.balance === undefined) {
+    const row = text.match(
+      new RegExp(
+        `금([\\d영일이삼사오육칠팔구십백천만억,]+)원정?(?:\\([₩\\\\][\\d,]+\\))?은(${DATE.source})에지불한다`,
+      ),
+    );
+    const value = row?.[1] ? parseKoreanMoney(row[1]) : null;
+    if (row?.[2] && value !== null) {
+      result.balance = value;
+      result.balanceDate = parseKoreanDate(row[2]) ?? undefined;
+    }
+  }
+  // 제2조: "...상태로 2026년 3월 2일까지 임차인에게 인도하고, ... 인도일로부터 2028년 3월 1일까지".
+  // OCR misreads 인도일 now and then ("인로일") and leaves stray marks before 까지.
   const handover = text.match(new RegExp(`상태로(${DATE.source})까지`));
   if (handover?.[1]) result.handoverDate = parseKoreanDate(handover[1]) ?? undefined;
-  const leaseEnd = text.match(new RegExp(`인도일로부터(${DATE.source})까지`));
+  const leaseEnd = text.match(new RegExp(`일로부터\\D?(${DATE.source})(?:\\(\\d+개월\\))?.?까지`));
   if (leaseEnd?.[1]) result.leaseEndDate = parseKoreanDate(leaseEnd[1]) ?? undefined;
   return result;
 }

@@ -52,6 +52,29 @@ describe("extractNumbers", () => {
     });
   });
 
+  // OCR text of real 공인중개사협회 forms (no personal data in these lines).
+  it("reads the 잔금 row when OCR lost its label", () => {
+    const lines = [
+      "계약금 금일백만원정 은 계약시에 지불하고 영수함 ※영수자",
+      "z 금 구백만원정 은 2022년 02월18일에지불한다",
+      "차 임 금오십오만원정 은 매월 1일(선불) 지불한다.",
+    ].map((text) => ({ text, page: 1 }));
+    expect(extractNumbers(new OcrDocument(lines))).toMatchObject({
+      balance: 9_000_000,
+      balanceDate: "2022-02-18",
+      monthlyRent: 550_000,
+    });
+  });
+
+  it("reads the lease end through OCR noise", () => {
+    const text =
+      "상태로2022년08월02일까지 임차인에게 인도하며, 임대차 기간은 인로일로부터-2023년08월01일(12개월)쓰까지로 한다.";
+    expect(extractNumbers(new OcrDocument([{ text, page: 1 }]))).toMatchObject({
+      handoverDate: "2022-08-02",
+      leaseEndDate: "2023-08-01",
+    });
+  });
+
   it("flags a written amount that disagrees with its ₩ figure", () => {
     const table = [...DEFAULT_AMOUNT_TABLE];
     table[0] = "보증금 금 일천만원정(₩1,000,000)";
