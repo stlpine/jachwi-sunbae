@@ -4,10 +4,9 @@ import { Button } from "@/components/ui/button";
 import { labels, messages } from "@/copy";
 import { filesToPages, MAX_PAGES, type Page } from "@/lib/pages";
 
-// A standard contract filled with made-up people and numbers (SPEC 6), for anyone
-// without a contract at hand. Its pages are fixed images (scripts/render-sample.sh),
-// sent as they are so the server can reuse their result.
-const SAMPLE_DIR = "/sample";
+// A real contract with its personal details blacked out (SPEC 6), for anyone without
+// one at hand. Fixed files sent as they are, so the server can reuse their result.
+const SAMPLE_PAGES = ["/sample/contract.jpg"];
 
 export function UploadScreen({
   error,
@@ -50,12 +49,9 @@ export function UploadScreen({
     setBusy(true);
     setNotice(null);
     try {
-      const list = await fetch(`${SAMPLE_DIR}/pages.json`);
-      if (!list.ok) throw new Error(`sample: ${list.status}`);
-      const { pages: names } = (await list.json()) as { pages: string[] };
       const loaded: Page[] = await Promise.all(
-        names.slice(0, MAX_PAGES).map(async (name) => {
-          const res = await fetch(`${SAMPLE_DIR}/${name}`);
+        SAMPLE_PAGES.map(async (path) => {
+          const res = await fetch(path);
           if (!res.ok) throw new Error(`sample: ${res.status}`);
           const blob = await res.blob();
           return { id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob) };
