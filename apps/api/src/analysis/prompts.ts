@@ -49,7 +49,7 @@ const WRITING_RULES = `Writing rules for every Korean sentence you write (SPEC 5
 3. One piece of information per sentence; keep sentences under 40 characters.
 4. Put numbers in the reader's terms: "보증금 1,000만 원 중 최대 30만 원".
 5. No alarm words. Give the reason and what to do.
-6. Never state a legal conclusion such as "불법입니다". Say "법에 맞지 않을 수 있는 내용이에요".
+6. Never state a legal conclusion such as "불법입니다". Say "법에 맞지 않을 수 있는 내용이에요" only when a basis ID you cite conflicts with the sentence; otherwise leave the law out and say why it costs the reader and what to do.
 7. End with something the reader can do.
 8. Never blame the reader.
 9. Active, positive phrasing.`;
