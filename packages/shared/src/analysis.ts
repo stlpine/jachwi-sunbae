@@ -94,6 +94,7 @@ export const AnalysisErrorCode = z.enum([
   "rate_limited", // this device or network used its analyses for today
   "too_fast", // this network sent too many requests in the last minute
   "daily_limit", // the service-wide daily count or LLM budget is spent
+  "not_a_contract", // no text, or text that isn't a lease
   "analysis_failed",
 ]);
 export type AnalysisErrorCode = z.infer<typeof AnalysisErrorCode>;

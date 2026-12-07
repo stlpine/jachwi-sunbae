@@ -21,6 +21,7 @@ import {
   findUncoveredLines,
   keywordTypes,
   type LlmNumbers,
+  looksLikeLease,
   maintenanceFeeItems,
   missingContentItems,
   monthlyCost,
@@ -43,6 +44,13 @@ import { ContractReading, ItemDetails, ItemRewrites, SCHEMA_NAMES } from "./sche
 
 // Contract photos in, checklist out (SPEC 8.2). OCR and the LLM do the reading; every
 // decision about what goes on the checklist is made by the rules in ../rules.
+
+// The upload holds no lease: a photo without text, or text that isn't a contract.
+export class NotAContractError extends Error {
+  constructor() {
+    super("no lease contract in the upload");
+  }
+}
 
 export type PipelineDeps = { ocr: OcrEngine; redactor: Redactor; llm: Llm };
 
@@ -78,8 +86,9 @@ export class AnalysisPipeline {
     };
     const lines = await timed("ocrMs", () => ocr.recognize(pages));
     const doc = new OcrDocument(lines);
-    // With nothing read there is nothing to find personal data in; don't send the pages.
-    if (redactor.redacts && lines.length === 0) throw new Error("OCR found no text");
+    // With nothing read there is nothing to find personal data in, and with no lease
+    // words it isn't a lease: either way, don't send the pages (SPEC 8.3).
+    if (lines.length === 0 || !looksLikeLease(doc.text)) throw new NotAContractError();
     const masked = await timed("maskMs", () =>
       redactor.redact(pages, maskRegions(lines, findPii(lines))),
     );
@@ -97,6 +106,9 @@ export class AnalysisPipeline {
         schema: ContractReading,
       }),
     );
+    // Lease words but no lease, such as a 신고필증 or 등기부 on its own.
+    const nothingRead = reading.values.every((v) => v.value === null || v.value === "");
+    if (reading.clauses.length === 0 && nothingRead) throw new NotAContractError();
     const values = Object.fromEntries(reading.values.map((v) => [v.blankId, v.value]));
     const diff = compareToStandard(reading.clauses);
 

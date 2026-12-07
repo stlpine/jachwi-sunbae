@@ -1,7 +1,7 @@
 import multipart from "@fastify/multipart";
 import type { AnalysisErrorCode } from "@jachwi/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { AnalysisPipeline, StageTimes } from "../analysis/pipeline.ts";
+import { type AnalysisPipeline, NotAContractError, type StageTimes } from "../analysis/pipeline.ts";
 import { SampleCache } from "../analysis/sample-cache.ts";
 import { LlmError } from "../llm/index.ts";
 import type { PageImage } from "../ocr/engine.ts";
@@ -100,6 +100,10 @@ export function analysisRoutes(pipeline: AnalysisPipeline, store: Store, guard: 
         );
         return store.addAnalysis(device, analysis);
       } catch (err) {
+        if (err instanceof NotAContractError) {
+          req.log.info("upload is not a lease contract");
+          return fail(422, "not_a_contract");
+        }
         req.log.error({ err }, "analysis failed");
         if (err instanceof LlmError && err.code === "rate_limited") return fail(503, "llm_busy");
         if (err instanceof LlmError && ["auth", "no_credit", "bad_model"].includes(err.code)) {

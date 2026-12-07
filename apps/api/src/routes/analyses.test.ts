@@ -110,6 +110,21 @@ describe("POST /analyses", () => {
     expect(res.json()).toEqual({ error: "llm_unavailable" });
   });
 
+  it("tells the web app when the upload is not a contract", async () => {
+    const app = appWith((req) =>
+      req.schemaName === "contract_reading"
+        ? { leaseType: null, values: [], clauses: [] }
+        : demoResponder(req),
+    );
+    const res = await app.inject({
+      method: "POST",
+      url: "/analyses",
+      ...form([{ type: "image/png", body: pngHeader() }]),
+    });
+    expect(res.statusCode).toBe(422);
+    expect(res.json()).toEqual({ error: "not_a_contract" });
+  });
+
   it("is not registered without a pipeline", async () => {
     const app = buildApp({ corsOrigin: "http://localhost:5173", store: new Store(":memory:") });
     const res = await app.inject({

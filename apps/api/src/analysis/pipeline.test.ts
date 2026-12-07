@@ -7,7 +7,7 @@ import { FakeOcr, NoopRedactor, type Redactor } from "../ocr/engine.ts";
 import type { MaskRegion } from "../ocr/pii.ts";
 import type { OcrLine } from "../rules/ocr.ts";
 import { demoResponder } from "./fake-responder.ts";
-import { AnalysisPipeline } from "./pipeline.ts";
+import { AnalysisPipeline, NotAContractError } from "./pipeline.ts";
 import { SCHEMA_NAMES } from "./schemas.ts";
 
 const PAGES = [{ mediaType: "image/jpeg" as const, base64: "AAAA" }];
@@ -95,6 +95,16 @@ describe("AnalysisPipeline", () => {
     const ids = Analysis.parse(await pipeline.run(PAGES)).items.map((i) => i.id);
     expect(ids).toContain("extra-1:early-termination-cap");
     expect(ids).toContain("extra-1:cleaning-fee-negotiate");
+  });
+
+  it("calls it no contract when the LLM finds no clause and no amount", async () => {
+    // A 신고필증 or 등기부 alone: lease words, but no lease for the LLM to read.
+    const { pipeline } = pipelineWith((req) =>
+      req.schemaName === SCHEMA_NAMES.reading
+        ? { leaseType: null, values: [], clauses: [] }
+        : undefined,
+    );
+    await expect(pipeline.run(PAGES)).rejects.toBeInstanceOf(NotAContractError);
   });
 
   it("reports how long each stage took", async () => {
@@ -225,7 +235,23 @@ describe("AnalysisPipeline", () => {
         redactor: masking([]),
         llm: llmRecording(requests),
       });
-      await expect(pipeline.run(PAGES)).rejects.toThrow(/no text/);
+      await expect(pipeline.run(PAGES)).rejects.toBeInstanceOf(NotAContractError);
+      expect(requests).toEqual([]);
+    });
+
+    it("stops before the LLM when the photo's text isn't a lease", async () => {
+      const requests: JsonCompletionRequest[] = [];
+      const lines: OcrLine[] = [
+        "신촌역 2번 출구",
+        "아메리카노 4,500원",
+        "영업시간 09:00-22:00",
+      ].map((text, i) => ({ text, page: 1, bbox: [0, i * 30, 300, i * 30 + 20] }));
+      const pipeline = new AnalysisPipeline({
+        ocr: new FakeOcr(lines),
+        redactor: masking([]),
+        llm: llmRecording(requests),
+      });
+      await expect(pipeline.run(PAGES)).rejects.toBeInstanceOf(NotAContractError);
       expect(requests).toEqual([]);
     });
   });
