@@ -217,6 +217,14 @@ export const ITEM_TEMPLATES: readonly ItemTemplate[] = [
     basis: ["hlpa-6-1", "std-notice-4"],
   },
   {
+    id: "renewal-leave-notice",
+    type: "renewal",
+    stage: "move_in_day",
+    task: "자동으로 연장된 뒤 나가고 싶으면, 나갈 날보다 3개월 먼저 집주인분께 알려 주세요.",
+    signal: "green",
+    basis: ["hlpa-6_2", "std-notice-4"],
+  },
+  {
     id: "rent-arrears-ask",
     type: "rent_arrears",
     stage: "before_signing",
