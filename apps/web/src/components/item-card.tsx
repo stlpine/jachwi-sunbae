@@ -13,13 +13,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { labels, messages, SIGNAL_LABELS } from "@/copy";
 import { cn } from "@/lib/utils";
 
-const SIGNAL_STYLES: Record<Signal, string> = {
-  green: "bg-signal-green-bg text-signal-green",
+const SIGNAL_STYLES: Record<Exclude<Signal, "green">, string> = {
   yellow: "bg-signal-yellow-bg text-signal-yellow",
   red: "bg-signal-red-bg text-signal-red",
 };
 
-export function SignalBadge({ signal }: { signal: Signal }) {
+export function SignalBadge({ signal }: { signal: Exclude<Signal, "green"> }) {
   return (
     <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", SIGNAL_STYLES[signal])}>
       {SIGNAL_LABELS[signal]}
@@ -126,7 +125,7 @@ export function ItemCard({
       )}
     >
       <CardHeader className="gap-2">
-        {item.signal && (
+        {item.signal && item.signal !== "green" && (
           <div>
             <SignalBadge signal={item.signal} />
           </div>

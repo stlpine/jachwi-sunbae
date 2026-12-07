@@ -148,7 +148,7 @@ export const MOMENT_LABELS: Record<Moment, string> = {
   before_balance: "잔금 내기 전",
   after_balance: "잔금 낸 직후",
   move_in: "입주 날",
-  first_week: "입주 후 7일 안",
+  first_week: "입주 첫 주",
 };
 
 export type BasicItem = {
@@ -212,7 +212,7 @@ export const BASIC_ITEMS: BasicItem[] = [
   {
     id: "basic-first-week",
     moment: "first_week",
-    task: "살면서 새로 찾은 하자도 7일 안에 집주인분께 알리세요.",
+    task: "살면서 새로 찾은 하자도 일주일 안에 집주인분께 알리세요.",
     why: "곰팡이나 물 새는 곳은 며칠 살아 봐야 보이기도 해요.",
     basis: [],
   },
@@ -224,9 +224,8 @@ export const STAGE_LABELS: Record<Stage, string> = {
   move_in_day: "입주 날",
 };
 
-// SPEC 5.2: actions, not scary words.
-export const SIGNAL_LABELS: Record<Signal, string> = {
-  green: "🟢 괜찮아요",
+// SPEC 5.2: actions, not scary words. Ordinary to-dos (green) get no label.
+export const SIGNAL_LABELS: Record<Exclude<Signal, "green">, string> = {
   yellow: "🟡 확인해 봐요",
   red: "🔴 꼭 바꿔요",
 };
