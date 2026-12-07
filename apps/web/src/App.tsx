@@ -5,6 +5,7 @@ import { analyze, listAnalyses, reloadAnalysis, saveConfirmed } from "@/lib/api"
 import { savePages } from "@/lib/page-store";
 import type { Page } from "@/lib/pages";
 import { type Dates, isIsoDate } from "@/lib/timeline";
+import { trackAnalyze, trackVisit } from "@/lib/track";
 import { AnalyzingScreen } from "@/screens/analyzing";
 import { ChecklistScreen } from "@/screens/checklist";
 import { type ConfirmedValues, ConfirmScreen } from "@/screens/confirm";
@@ -38,12 +39,14 @@ export function App() {
   const [step, setStep] = useState<Step>({ name: "loading" });
 
   useEffect(() => {
+    trackVisit();
     void listAnalyses().then((list) => {
       setStep((current) => (current.name === "loading" ? resume(list?.[0]) : current));
     });
   }, []);
 
   const submit = async (pages: Page[], sample: boolean) => {
+    trackAnalyze(sample, pages.length);
     setStep({ name: "analyzing" });
     const result = await analyze(
       pages.map((p) => p.blob),
