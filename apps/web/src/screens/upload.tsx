@@ -1,4 +1,4 @@
-import { Camera, ImagePlus, X } from "lucide-react";
+import { Camera, ImagePlus, ShieldCheck, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { labels, messages } from "@/copy";
@@ -104,6 +104,17 @@ export function UploadScreen({
             <ImagePlus /> {labels.chooseFiles}
           </Button>
         </div>
+        <section className="flex gap-3 rounded-2xl bg-muted p-4">
+          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+          <div className="space-y-1">
+            <p className="text-sm font-semibold">{labels.privacyTitle}</p>
+            {messages.privacy.map((line) => (
+              <p key={line} className="text-sm text-muted-foreground">
+                {line}
+              </p>
+            ))}
+          </div>
+        </section>
         <button
           type="button"
           disabled={busy}
@@ -170,7 +181,6 @@ export function UploadScreen({
       </section>
 
       <footer className="space-y-3">
-        <p className="text-center text-xs text-muted-foreground">{messages.privacy}</p>
         <Button
           size="lg"
           className="h-14 w-full text-base"

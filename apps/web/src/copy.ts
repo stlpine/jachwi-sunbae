@@ -11,7 +11,12 @@ export const messages = {
   ],
   uploadHint: "계약서 모든 쪽을 밝은 곳에서 찍어 주세요. PDF도 올릴 수 있어요.",
   sampleLoaded: "실제 계약서에서 개인정보를 가린 예시예요. 아래 버튼을 눌러 분석해 보세요.",
-  privacy: "주민번호, 연락처, 계좌번호는 가린 뒤에 읽어요.",
+  // SPEC 10 개인정보: only what the masking and storage actually do.
+  privacy: [
+    "주민번호, 연락처, 계좌번호는 AI에게 보내기 전에 가려요.",
+    "계약서 아래 서명란(이름, 주소)도 함께 가려요.",
+    "계약서 사진은 자취선배 서버에 남기지 않아요.",
+  ],
   tooManyPages: "한 번에 10장까지 올릴 수 있어요. 꼭 필요한 쪽만 남겨 주세요.",
   analyzing: ["계약서를 읽고 있어요.", "표준계약서와 비교하고 있어요.", "할 일을 정리하고 있어요."],
   // Shown one by one while the analysis runs (SPEC 6). Each restates a checklist item.
@@ -97,6 +102,7 @@ export const labels = {
   chooseFiles: "사진·PDF 고르기",
   trySample: "예시 계약서로 해 보기",
   waitTipTitle: "알아 두면 좋아요",
+  privacyTitle: "개인정보는 가린 뒤에 읽어요",
   analyze: "이 계약서 분석하기",
   removePage: "이 쪽 빼기",
   page: (n: number) => `${n}쪽`,

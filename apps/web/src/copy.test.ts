@@ -7,7 +7,7 @@ const sentences: [string, string][] = [
   ...messages.intro.map((s, i): [string, string] => [`intro ${i}`, s]),
   ["uploadHint", messages.uploadHint],
   ["sampleLoaded", messages.sampleLoaded],
-  ["privacy", messages.privacy],
+  ...messages.privacy.map((s, i): [string, string] => [`privacy ${i}`, s]),
   ["tooManyPages", messages.tooManyPages],
   ...messages.analyzing.map((s, i): [string, string] => [`analyzing ${i}`, s]),
   ...messages.waitTips.map((s, i): [string, string] => [`waitTip ${i}`, s]),
