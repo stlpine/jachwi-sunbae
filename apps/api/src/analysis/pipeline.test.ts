@@ -166,6 +166,21 @@ describe("AnalysisPipeline", () => {
     });
   });
 
+  it("rewrites a reason that calls the clause unlawful, even hedged", async () => {
+    const { pipeline, requests } = pipelineWith(
+      editDetails((items) =>
+        items.map((i) =>
+          i.templateId === "repairs-landlord"
+            ? { ...i, why: "법에 맞지 않을 수 있는 내용이에요. 고쳐 달라고 말해 보세요." }
+            : i,
+        ),
+      ),
+    );
+    const item = (await pipeline.run(PAGES)).items.find((i) => i.id === "std-4:repairs-landlord");
+    expect(requests.map((r) => r.schemaName)).toContain(SCHEMA_NAMES.rewrite);
+    expect(item?.why).not.toMatch(/법에 맞지/);
+  });
+
   it("flags an item whose rewrite still fails", async () => {
     const { pipeline } = pipelineWith((req) => {
       if (req.schemaName === SCHEMA_NAMES.rewrite) {

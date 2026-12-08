@@ -69,6 +69,15 @@ describe("SPEC 5.1 writing rules", () => {
     expect(checkTone(text)).toEqual([]);
   });
 
+  it("lets only fixed copy say a clause may break the law", () => {
+    const hedged = "법에 맞지 않을 수 있는 내용이에요. 강제 퇴실 기준을 여쭤보세요.";
+    expect(checkTone(hedged)).toEqual([]);
+    expect(checkTone(hedged, { generated: true }).map((i) => i.rule)).toEqual(["legal_judgment"]);
+    expect(checkTone("이 특약은 효력이 없을 수도 있어요.", { generated: true })).toHaveLength(1);
+    const quotesLaw = "법에서는 월세가 두 달 치 밀리면 계약을 끝낼 수 있게 해요.";
+    expect(checkTone(quotesLaw, { generated: true })).toEqual([]);
+  });
+
   it("accepts actions ending in 세요, 봐요, or a question to ask", () => {
     expect(rules("관리비에 무엇이 포함되는지 물어보세요.", true)).toEqual([]);
     expect(rules("한 번 더 확인해 봐요.", true)).toEqual([]);

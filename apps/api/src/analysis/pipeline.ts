@@ -218,7 +218,7 @@ export class AnalysisPipeline {
         page: checked.page,
         needsReview: checked.needsReview,
       };
-      items.push({ key, item, tone: checkItemTone(item) });
+      items.push({ key, item, tone: checkItemTone(item, { generated: true }) });
     }
     await this.#rewrite(items.filter((i) => i.tone.length > 0));
     return items.map((i) => i.item);
@@ -242,8 +242,9 @@ export class AnalysisPipeline {
     });
     for (const f of failing) {
       const why = rewrites.items.find((r) => r.key === f.key)?.why;
-      if (why && checkItemTone({ task: f.item.task, why }).length === 0) f.item.why = why;
-      else f.item.needsReview = true;
+      if (why && checkItemTone({ task: f.item.task, why }, { generated: true }).length === 0) {
+        f.item.why = why;
+      } else f.item.needsReview = true;
     }
   }
 }

@@ -12,6 +12,7 @@ export type ToneRule =
   | "long_sentence" // rule 3: one piece of information per sentence
   | "scare" // rule 5: alarming words instead of a reason and a next step
   | "legal_verdict" // rule 6: "불법입니다" and other flat legal conclusions
+  | "legal_judgment" // rule 6: any legality call, even hedged, in LLM-written text
   | "no_next_action" // rule 7: the item's task must end in something to do
   | "blames_user" // rule 8: "확인했어야 합니다"
   | "stiff_phrase"; // rule 9: officialese such as "불이익", "바랍니다"
@@ -28,6 +29,8 @@ const HAEYO_END = /(요|죠)[.?!…~]*$/;
 const NEXT_ACTION_END = /(세요|봐요|까요)[.?!…]*$/;
 const VERDICT = /불법|위법|무효|효력이없|법위반/;
 const HEDGE = /수있|수도있/;
+// Only rule code may say a clause conflicts with the law (SPEC 5.1 rule 6).
+const LEGALITY = /법에맞지않|법과맞지않|법에어긋|법과다를|법을어기|효력이없|무효|불법|위법|법위반/;
 const SCARE = /⚠|위험한조항|절대|큰일|!!/;
 const BLAME = /했어야|하셨어야|않았어야|안했어야/;
 const STIFF = /불이익|바랍니다|요망|하시기바/;
@@ -89,7 +92,10 @@ function unexplainedTerms(sentence: string): string[] {
   return found;
 }
 
-export function checkTone(text: string, { requireAction = false } = {}): ToneIssue[] {
+export function checkTone(
+  text: string,
+  { requireAction = false, generated = false } = {},
+): ToneIssue[] {
   const issues: ToneIssue[] = [];
   const sentences = splitSentences(text);
   for (const sentence of sentences) {
@@ -105,6 +111,7 @@ export function checkTone(text: string, { requireAction = false } = {}): ToneIss
     }
     if (SCARE.test(flat)) issues.push({ rule: "scare", sentence });
     if (VERDICT.test(flat) && !HEDGE.test(flat)) issues.push({ rule: "legal_verdict", sentence });
+    else if (generated && LEGALITY.test(flat)) issues.push({ rule: "legal_judgment", sentence });
     if (BLAME.test(flat)) issues.push({ rule: "blames_user", sentence });
     if (STIFF.test(flat)) issues.push({ rule: "stiff_phrase", sentence });
   }
@@ -116,7 +123,14 @@ export function checkTone(text: string, { requireAction = false } = {}): ToneIss
 }
 
 // The task must end in something to do; the reason only has to read well. The source
-// clause is the contract's own wording and is not checked.
-export function checkItemTone(item: Pick<ChecklistItem, "task" | "why">): ToneIssue[] {
-  return [...checkTone(item.task, { requireAction: true }), ...checkTone(item.why)];
+// clause is the contract's own wording and is not checked. `generated` marks text the
+// LLM wrote.
+export function checkItemTone(
+  item: Pick<ChecklistItem, "task" | "why">,
+  { generated = false } = {},
+): ToneIssue[] {
+  return [
+    ...checkTone(item.task, { requireAction: true, generated }),
+    ...checkTone(item.why, { generated }),
+  ];
 }
