@@ -444,7 +444,7 @@ LLM 제공사 콘솔에도 월 사용 한도를 걸어 둔다. 서버 한도가 
 |---|---|
 | 에브리타임 | `https://jachwi-sunbae.netlify.app/?utm=everytime` |
 | 블라인드 | `https://jachwi-sunbae.netlify.app/?utm=blind` |
-| 카카오톡 | `https://jachwi-sunbae.netlify.app/?utm=kakao` |
+| 카카오톡 (지인 대화방, 오픈 채팅방) | `https://jachwi-sunbae.netlify.app/?utm=kakao` |
 | 수업 발표, 동기 공유 (집계에서 뺌) | `?utm=class` |
 | 테스트 (집계에서 뺌) | `?utm=test` |
 
@@ -454,6 +454,10 @@ LLM 제공사 콘솔에도 월 사용 한도를 걸어 둔다. 서버 한도가 
 - 보내지 않는 것: 계약서 내용, 기기 토큰, 내 기록 링크(`#d=`), IP 주소. utm 값은 영문, 숫자, `-`, `_`만 받고 나머지는 `other`로 바꾼다 (시트에 수식이 들어가지 않게)
 - 배포용 빌드(`pnpm build:netlify`)에서만 보낸다. 로컬 실행과 채점자 실행은 기록하지 않는다
 - 시트에 두 탭과 위 헤더 행이 있어야 저장된다
+
+### MVT 가설
+
+채널별 링크로 들어온 방문자 중 30%보다 많은 사람이 "분석하기"를 누를 것이다 (H₀: p ≤ 0.30, 우측 단측, α = 0.05, Exact Binomial 검정). 고유 방문자만 세고 `class`, `test`, utm 없는 방문은 뺀다. 카카오톡은 지인 대화방과 오픈 채팅방이 같은 링크라 둘을 구분하지 않는다.
 
 ### 페이크 도어 실험 (완료)
 

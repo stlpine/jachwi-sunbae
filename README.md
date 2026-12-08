@@ -81,12 +81,19 @@ pnpm dev
 
 실제 계약서 사진을 읽으려면 LLM API 키와 OCR 서버가 함께 필요합니다. OCR 서버가 사진에서 주민등록번호, 연락처, 계좌번호, 서명란을 가린 뒤에만 사진이 LLM으로 나갑니다. OCR 서버 없이 실제 LLM을 설정하면 분석 기능이 꺼집니다.
 
-1. `apps/api/.env`에서 `LLM_PROVIDER`를 `gemini`(비워 두면 기본), `openai`, `claude` 중 하나로 바꾸고 그 키(`GEMINI_API_KEY` 등)를 넣습니다.
-2. 실행 방법에 따라:
+1. `apps/api/.env`가 없으면 먼저 만듭니다 (A로 실행했다면 아직 없습니다): `cp apps/api/.env.example apps/api/.env`
+2. `apps/api/.env`에서 `LLM_PROVIDER`를 `gemini`(배포본과 같은 설정), `openai`, `claude` 중 하나로 바꾸고 그 키(`GEMINI_API_KEY` 등)를 넣습니다. 모델과 추론 설정은 코드에 있어서 배포본과 같습니다.
+3. 실행 방법에 따라:
    - **A (Docker):** 그대로 `docker compose -f deploy/compose.local.yaml up --build`. OCR 서버는 함께 뜹니다.
    - **B (개발 모드):** 다른 터미널에서 `pnpm ocr`로 OCR 서버를 띄우고 (Docker 필요), `apps/api/.env`의 `OCR_URL=http://127.0.0.1:8000` 줄의 주석을 풀고 `pnpm dev`를 다시 실행합니다.
 
 서버가 시작할 때 키와 잔액을 작은 요청 하나로 확인합니다. 로그의 `analysis setup` 줄에 지금 쓰는 LLM과 OCR이 나옵니다.
+
+배포본과 비교할 때 알아 둘 것:
+
+- 어떤 항목이 생길지는 규칙이 정하지만, 조항 분류와 이유 문장은 LLM이 쓰므로 같은 계약서라도 문장 표현이 실행마다 조금 다를 수 있습니다.
+- 배포본은 예시 계약서 결과를 캐시해 두어 바로 나오고, 로컬에서는 처음 한 번 실제로 분석합니다 (약 25초).
+- 사용량 제한도 배포본과 같아서 같은 기기는 하루 5번까지 분석합니다. 더 필요하면 `apps/api/.env`의 `LIMIT_ANALYSES_PER_DEVICE`를 올립니다.
 
 ### 테스트와 검사
 
