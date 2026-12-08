@@ -37,6 +37,16 @@ describe("mergeByTask", () => {
     expect(merged).toHaveLength(2);
   });
 
+  it("orders cards red, yellow, then green, keeping contract order within a signal", () => {
+    const merged = mergeByTask([
+      item({ id: "a", task: "가", signal: "green" }),
+      item({ id: "b", task: "나", signal: "yellow" }),
+      item({ id: "c", task: "다", signal: "red" }),
+      item({ id: "d", task: "라", signal: "yellow" }),
+    ]);
+    expect(merged.map((m) => m.ids[0])).toEqual(["c", "b", "d", "a"]);
+  });
+
   it("takes the strongest signal and any review note", () => {
     const [card] = mergeByTask([
       item({ id: "a", signal: "green" }),
